@@ -258,6 +258,7 @@ const COL = {
   stake: ["stake", "Stake (SOL)", 1, r => `${fmt(r.stake)}<span class="sharebar" title="Share ${r.share}%"><i style="width:${Math.min(100, r.share / V[0].share * 100)}%"></i></span>`, r => r.stake],
   share: ["share", "Share", 1, r => pct(r.share, 2), r => r.share],
   d30: ["d30", "30d change", 1, r => r.d30 == null ? "–" : `<span class="${r.d30 < 0 ? "c-bad" : r.d30 > 0 ? "c-good" : ""}">${r.d30 > 0 ? "+" : ""}${short(r.d30)}</span>`, r => r.d30 ?? -Infinity],
+  dep: ["dep", "Epoch change", 1, r => { const x = (r.activating || 0) - (r.deactivating || 0); return `<span class="${x < -0.5 ? "c-bad" : x > 0.5 ? "c-good" : ""}" title="Activating ${fmt(r.activating)} SOL, deactivating ${fmt(r.deactivating)} SOL">${x > 0.5 ? "+" : ""}${Math.abs(x) < 0.5 ? "0" : short(Math.round(x))}</span>`; }, r => (r.activating || 0) - (r.deactivating || 0), "Net stake change in the current epoch (activating minus deactivating), effective at the next epoch boundary"],
   d7: ["d7", "7d change", 1, r => r.d7 == null ? "–" : `<span class="${r.d7 < 0 ? "c-bad" : r.d7 > 0 ? "c-good" : ""}">${r.d7 > 0 ? "+" : ""}${short(r.d7)}</span>`, r => r.d7 ?? -Infinity],
   comm: ["commission", "Infl", 1, r => r.commission == null ? "–" : fmt(r.commission, r.commission % 1 ? 1 : 0) + "%", r => r.commission ?? -1, "Validator's cut of inflation rewards"],
   mev: ["mev_bps", "MEV", 1, r => bps(r.mev_bps), r => r.mev_bps ?? -1, "Validator's cut of MEV (Jito tips)"],
@@ -303,7 +304,7 @@ Object.assign(COL, {
   op: ["op", "Operator group", 0, r => r.op ? `${esc(r.op)} <span class="faint num">×${OPN[r.op] || ""}</span>` : `<span class="faint">–</span>`, r => (r.op || "~").toLowerCase(), "Validators that declare the same operator in validator-info"],
 });
 const PRESET = {
-  overview: ["Overview", ["rank", "name", "stake", "d7", "comm", "mev", "client", "loc", "sfdp", "grant", "logos"]],
+  overview: ["Overview", ["rank", "name", "stake", "dep", "d7", "comm", "mev", "client", "loc", "sfdp", "grant", "logos"]],
   perf: ["Performance", ["rank", "name", "stake", "skip", "vote", "up", "slot", "sand", "apy", "inc", "age"]],
   sources: ["Stake sources", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "pools", "self", "other", "deleg", "logos"]],
   fnd: ["SFDP & governance", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "exf", "bonus", "ver", "vat", "gov"]],
@@ -496,8 +497,8 @@ function route() {
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
 }
 function tsv(all) {
-  const h = ["rank", "name", "category", "sub", "org", "vote", "identity", "stake_sol", "share_pct", "commission_pct", "mev_bps", "block_bps", "client", "version", "city", "country", "provider", "sfdp_state", "sfdp_stake", "sf_incentive_stake", "pool_stake", "self_stake", "unclassified_stake", "sources", "skip_pct", "vote_success", "uptime", "slot_median_ms", "slot_lag", "sandwich_30d", "apy", "website", "email", "x", "telegram", "discord", "keybase", "summary"];
-  const line = r => [r.rank, r.name, CAT[r.cat][0], r.sub, r.org, r.vote, r.identity, r.stake, r.share, r.commission, r.mev_bps, r.block_bps, r.client, r.version, r.city, r.country, r.provider, r.sfdp, r.sfdp_stake, r.sf_grant, Math.round(poolSum(r)), r.self, r.other, srcList(r, state.thr).map(([k, a]) => `${(G[k] || {name: k}).name}=${Math.round(a)}`).join("; "), r.skip, r.vote_success, r.uptime, r.slot_ms, r.slot_lag ? 1 : 0, r.sand30, r.apy, r.website, ((r.contact || {}).email || []).join(","), (r.contact || {}).x, (r.contact || {}).tg, (r.contact || {}).discord, (r.contact || {}).keybase, r.summary || r.details, ].map(x => String(x ?? "").replace(/[\t\n\r]+/g, " ")).join("\t");
+  const h = ["rank", "name", "category", "sub", "org", "vote", "identity", "stake_sol", "epoch_change_sol", "share_pct", "commission_pct", "mev_bps", "block_bps", "client", "version", "city", "country", "provider", "sfdp_state", "sfdp_stake", "sf_incentive_stake", "pool_stake", "self_stake", "unclassified_stake", "sources", "skip_pct", "vote_success", "uptime", "slot_median_ms", "slot_lag", "sandwich_30d", "apy", "website", "email", "x", "telegram", "discord", "keybase", "summary"];
+  const line = r => [r.rank, r.name, CAT[r.cat][0], r.sub, r.org, r.vote, r.identity, r.stake, Math.round((r.activating || 0) - (r.deactivating || 0)), r.share, r.commission, r.mev_bps, r.block_bps, r.client, r.version, r.city, r.country, r.provider, r.sfdp, r.sfdp_stake, r.sf_grant, Math.round(poolSum(r)), r.self, r.other, srcList(r, state.thr).map(([k, a]) => `${(G[k] || {name: k}).name}=${Math.round(a)}`).join("; "), r.skip, r.vote_success, r.uptime, r.slot_ms, r.slot_lag ? 1 : 0, r.sand30, r.apy, r.website, ((r.contact || {}).email || []).join(","), (r.contact || {}).x, (r.contact || {}).tg, (r.contact || {}).discord, (r.contact || {}).keybase, r.summary || r.details, ].map(x => String(x ?? "").replace(/[\t\n\r]+/g, " ")).join("\t");
   return [h.join("\t"), ...all.map(line)].join("\n");
 }
 
