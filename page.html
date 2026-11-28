@@ -372,16 +372,11 @@ function summary() {
   $("#mix").innerHTML = mix("Operator type (stake share)", cats) + mix("Client (stake share)", clg) + mix("Data center country (stake share)", cog) + mix("Server provider (stake share)", topn(r => r.provider || "Unknown")) + mix("Client version (stake share)", topn(r => r.version || "unknown"), m.required ? `Required this epoch: Agave ≥ ${esc(m.required.agave_min_version)}, Firedancer ≥ ${esc(m.required.firedancer_full_min_version)}` : "");
   // Halt-risk checklist: can the loss of one thing take more than one-third of stake offline?
   const top1 = f => { const o = {}; V.forEach(r => { const c = f(r); if (c) o[c] = (o[c] || 0) + r.stake; }); const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0] || ["–", 0]; return [e[0], e[1] / m.total_stake * 100]; };
-  const codebase = r => /Firedancer/.test(r.client) && !/Harmonic \(Agave\)/.test(r.client) ? "Firedancer-based" : /Unknown/.test(r.client) ? "" : "Agave-based";
   const items = [
     ["One data center (provider + city)", top1(r => r.provider && (r.metro || r.city) ? `${r.provider}, ${r.metro || r.city}` : "")],
     ["One server provider", top1(r => r.provider)],
     ["One network (ASN)", top1(r => r.asn ? "AS" + r.asn : "")],
-    ["One metro area", top1(r => r.metro || r.city)],
-    ["One country", top1(r => r.country)],
-    ["One client build", top1(r => r.client)],
-    ["One client codebase", top1(codebase)],
-    ["One client version", top1(r => r.version)],
+    ["One client", top1(r => r.client)],
     ["One operator group (self-declared)", top1(r => r.op || r.name || "")],
   ];
   $("#checks").innerHTML = `<h2>Halt-risk checklist</h2><div class="faint" style="font-size:11.5px;margin-top:2px">Could the failure of a single item take more than one-third of stake offline? Shown with the largest holder in each dimension.</div><div class="checks">${items.map(([l, [who, p]]) => `<div class="check"><span class="tag ${p >= 33.34 ? "bad" : p >= 25 ? "warn" : "ok"}">${p >= 33.34 ? "At risk" : p >= 25 ? "Close" : "OK"}</span><span>${esc(l)}<small>${esc(who)}</small></span><b class="num">${pct(p)}</b></div>`).join("")}<div class="check"><span class="tag ${sm < 20 ? "warn" : "ok"}">${sm < 20 ? "Low" : "OK"}</span><span>Validators needed to halt (superminority)<small>Smallest set holding one-third of stake</small></span><b class="num">${sm}</b></div></div>`;
