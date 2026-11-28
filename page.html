@@ -1,0 +1,555 @@
+<title>Solana Validator Directory</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a working ledger. Summary strip → filter bar → one dense table with switchable column sets → side sheet for one validator. */
+:root{
+  /* Single dark look by choice: translucent black panels over a dim, softly lit ground. */
+  color-scheme:dark;
+  --bg:#07090d; --surface:rgba(8,10,14,.55); --sunken:rgba(255,255,255,.045); --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.16);
+  --panel:rgba(10,12,17,.84); --head:rgba(16,19,26,.86);
+  --fg:#e9edf3; --muted:#9aa4b5; --faint:#6b7587;
+  --accent:#3ecfb8; --accent-soft:rgba(62,207,184,.16); --accent-fg:#04201c;
+  --inst:#7ea2ff; --proj:#c19bff; --devc:#ffb36b; --comc:#ff8fc4; --indep:#3ecfb8; --priv:#9aa3b2;
+  --good:#4fce8a; --warn:#f0b24a; --bad:#ff7b6e; --warn-soft:rgba(240,178,74,.16); --bad-soft:rgba(255,123,110,.16); --good-soft:rgba(79,206,138,.16);
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:Inter,system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --shadow:0 20px 60px rgba(0,0,0,.6); --logo-bg:rgba(255,255,255,.06); --logo-fg:#c9d1de; --blur:blur(18px) saturate(140%);
+}
+
+*{box-sizing:border-box}
+body{background:radial-gradient(900px 520px at 12% -8%,rgba(62,207,184,.13),transparent 62%),radial-gradient(820px 560px at 92% 4%,rgba(126,162,255,.12),transparent 60%),radial-gradient(900px 700px at 55% 110%,rgba(193,155,255,.08),transparent 60%),var(--bg);background-attachment:fixed;color:var(--fg);font-family:var(--font-body);font-size:13px;line-height:1.5}
+.wrap{max-width:1680px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--font-display);font-size:24px;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-family:var(--font-display);font-size:15px;font-weight:600;margin:0}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num,td.n,th.n{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+
+.view{display:flex;flex-direction:column;gap:16px;min-width:0}
+.wrap>*{min-width:0}
+.head{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.head p{margin:4px 0 0;color:var(--muted);max-width:75ch}
+.stamp{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.stamp b{color:var(--fg);font-weight:500}
+
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+.tabs a{padding:8px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.tabs a[aria-current="page"]{color:var(--fg);border-color:var(--accent)} .tabs a:hover{text-decoration:none;color:var(--fg)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:transparent;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.kpi{box-shadow:1px 0 0 var(--line),0 1px 0 var(--line);background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);padding:12px 14px;min-width:0}
+.kpi .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-family:var(--font-display);font-size:22px;font-weight:600;line-height:1.25}
+.kpi .s{font-size:11.5px;color:var(--muted)}
+.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.mixbox{background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.bar{display:flex;height:10px;border-radius:2px;overflow:hidden;margin:10px 0 8px;background:var(--sunken)}
+.bar i{display:block;min-width:1px;opacity:.72}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none;opacity:.8}
+
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters input[type=search]{flex:1 1 220px;min-width:0;max-width:340px}
+input[type=search],select{background:rgba(255,255,255,.05);border:1px solid var(--line-strong);border-radius:5px;padding:6px 9px;height:32px}
+select{max-width:190px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:rgba(255,255,255,.05);border-radius:999px;padding:4px 11px;height:30px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:5px;overflow:hidden;background:rgba(255,255,255,.05)}
+.seg button{border:0;background:none;padding:5px 12px;height:30px;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:var(--fg)}
+.btn{border:1px solid var(--line-strong);background:rgba(255,255,255,.05);border-radius:5px;padding:5px 11px;height:30px;cursor:pointer}
+.btn:hover,.chip:hover{border-color:var(--fg)}
+.row2{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.count{color:var(--muted)} .count b{color:var(--fg);font-family:var(--font-mono);font-weight:500}
+
+.tablebox{background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:6px;overflow-x:auto;min-width:0}
+table{border-collapse:collapse;width:100%;min-width:980px}
+th,td{padding:7px 10px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--head);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
+th[data-k]:hover{color:var(--fg)} th .ar{color:var(--accent);margin-left:3px}
+th.n,td.n{text-align:right}
+tbody tr{cursor:pointer} tbody tr:hover{background:rgba(255,255,255,.05)}
+tbody tr:last-child td{border-bottom:0}
+td.wrapcell{white-space:normal;min-width:240px;max-width:420px}
+.vname{display:flex;align-items:center;gap:9px;min-width:0}
+.ava{width:30px;height:30px;border-radius:6px;flex:none;display:grid;place-items:center;font-family:var(--font-display);font-size:14px;font-weight:600;color:var(--faint);background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.ava.img{border-color:transparent;background-color:var(--logo-bg);background-image:url(icons.webp);background-repeat:no-repeat}
+.vname .t{min-width:0;max-width:300px}
+.vname .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.vname .t small{display:block;color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:10.5px;font-weight:600;border-radius:3px;padding:1px 6px;line-height:1.5;border:1px solid transparent;vertical-align:middle}
+.tag.inst{color:var(--inst);background:rgba(126,162,255,.14);border-color:rgba(126,162,255,.32)} .tag.proj{color:var(--proj);background:rgba(193,155,255,.14);border-color:rgba(193,155,255,.32)}
+.tag.indep{color:var(--indep);background:rgba(62,207,184,.13);border-color:rgba(62,207,184,.3)} .tag.priv{color:var(--priv);background:rgba(154,163,178,.12);border-color:rgba(154,163,178,.28)}
+.tag.ok{background:var(--good-soft);color:var(--good)} .tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)} .tag.neutral{background:var(--sunken);color:var(--muted)}
+.tag.devc{color:var(--devc);background:rgba(255,179,107,.14);border-color:rgba(255,179,107,.32)} .tag.comc{color:var(--comc);background:rgba(255,143,196,.14);border-color:rgba(255,143,196,.32)}
+.tag.sm{background:rgba(255,255,255,.1);color:var(--fg)}
+.c-warn{color:var(--warn)} .c-bad{color:var(--bad)} .c-good{color:var(--good)}
+.loc span{display:block}.loc small{display:block;color:var(--muted);font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.gv{display:inline-flex;gap:3px}.gv i{font-style:normal;font-family:var(--font-mono);font-size:10.5px;font-weight:600;width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--faint)}
+.gv i.for{background:var(--good-soft);color:var(--good)}.gv i.against{background:var(--bad-soft);color:var(--bad)}.gv i.abstain,.gv i.split{background:var(--warn-soft);color:var(--warn)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 28px;margin-top:10px}
+.check{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
+.check small{display:block;color:var(--muted);font-size:11.5px}
+.sharebar{display:block;height:3px;background:var(--sunken);border-radius:2px;margin-top:3px;width:92px;margin-left:auto}
+.sharebar i{display:block;height:100%;background:var(--accent);opacity:.7;border-radius:2px}
+.logos{display:flex;gap:3px;align-items:center;flex-wrap:nowrap}
+.lg{width:22px;height:22px;border-radius:50%;background:var(--logo-bg);border:1px solid var(--line);flex:none;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--logo-fg);overflow:hidden}
+.lg.img{background-image:url(pools.webp);background-repeat:no-repeat}
+.lg.fnd{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.more{font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-left:2px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--panel);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);border-left:1px solid var(--line-strong);box-shadow:var(--shadow);z-index:30;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) 20px;display:flex;flex-direction:column;gap:16px}
+.sheet header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.sheet h2{font-size:19px;overflow-wrap:anywhere}
+.sheet section{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.sheet h3{margin:0;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kv{display:grid;grid-template-columns:132px minmax(0,1fr);gap:5px 12px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere}
+.key{font-family:var(--font-mono);font-size:11.5px;user-select:all}
+.copy{border:1px solid var(--line-strong);background:none;border-radius:4px;font-size:10.5px;padding:0 6px;margin-left:6px;cursor:pointer;color:var(--muted)}
+.srcrow{display:grid;grid-template-columns:22px minmax(0,1fr) 96px 52px;gap:8px;align-items:center}
+.srcrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srcrow .bw{grid-column:2/-1;height:3px;background:var(--sunken);border-radius:2px;margin-top:-4px}
+.srcrow .bw i{display:block;height:100%;background:var(--accent);opacity:.7;border-radius:2px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.metrics div{background:rgba(12,14,19,.92);padding:8px 10px}
+.metrics .l{font-size:10.5px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.metrics .v{font-family:var(--font-mono);font-size:13px;overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:20}
+
+.prose{max-width:92ch;display:flex;flex-direction:column;gap:14px}
+.prose table{min-width:0} .prose td{white-space:normal;vertical-align:top} .prose th{position:static;cursor:default}
+.prose ul{margin:0;padding-left:1.2em} .prose li{margin:3px 0}
+.note{background:var(--surface);backdrop-filter:var(--blur);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:4px;padding:10px 14px}
+#err{background:var(--bad-soft);color:var(--bad);padding:10px 14px;border-radius:5px}
+@media (max-width:640px){ h1{font-size:20px} .kv{grid-template-columns:104px minmax(0,1fr)} .kpi .v{font-size:19px} }
+@media (prefers-reduced-motion:no-preference){ .sheet{animation:in .16s ease-out} @keyframes in{from{transform:translateX(16px);opacity:.6}to{transform:none;opacity:1}} }
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Solana Validator Directory</h1>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </div>
+
+  <nav class="tabs" aria-label="Views">
+    <a href="#validators" data-view="validators">Validators</a>
+    <a href="#operators" data-view="operators">Operators</a>
+    <a href="#sources" data-view="sources">Stake sources</a>
+    <a href="#method" data-view="method">Sources &amp; definitions</a>
+  </nav>
+
+  <div id="err" hidden></div>
+
+  <div id="view-validators" class="view">
+    <div class="kpis" id="kpis"></div>
+    <div class="mix" id="mix"></div>
+    <div class="mixbox" id="checks"></div>
+
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search name, operator, pubkey, city" aria-label="Search">
+      <span id="catchips" style="display:contents"></span>
+      <select id="f-sfdp" aria-label="SFDP status"><option value="">SFDP: all</option></select>
+      <select id="f-src" aria-label="Stake source"><option value="">Stake source: all</option></select>
+      <select id="f-client" aria-label="Client"><option value="">Client: all</option></select>
+      <select id="f-country" aria-label="Country"><option value="">Country: all</option></select>
+      <select id="f-prov" aria-label="Provider"><option value="">Provider: all</option></select>
+      <select id="f-ver" aria-label="Version"><option value="">Version: all</option></select>
+      <select id="f-flag" aria-label="Flags">
+        <option value="">Flag: none</option>
+        <option value="grant">Has Foundation Incentive Stake</option>
+        <option value="nofnd">No Foundation stake</option>
+        <option value="superminority">Superminority</option>
+        <option value="slotlag">Slot time lagging</option>
+        <option value="sand">Sandwich rate ≥ 3%</option>
+        <option value="c100">Commission 100%</option>
+        <option value="delinq">Delinquent</option>
+        <option value="dz">On DoubleZero</option>
+        <option value="verbad">Below required version</option>
+        <option value="vernext">Below next epoch's required version</option>
+        <option value="novote">No governance vote cast</option>
+        <option value="novat">Not VAT eligible</option>
+        <option value="multi">Part of a multi-validator operator</option>
+      </select>
+      <button class="btn" id="reset" type="button">Clear filters</button>
+    </div>
+    <div class="row2">
+      <div class="seg" role="group" aria-label="Column set" id="presets"></div>
+      <div style="display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap">
+        <label class="muted" for="thr">Min stake for logo</label>
+        <select id="thr"><option value="1">1 SOL</option><option value="100">100 SOL</option><option value="1000" selected>1,000 SOL</option><option value="10000">10,000 SOL</option><option value="100000">100,000 SOL</option></select>
+        <button class="btn" id="copytsv" type="button">Copy shown rows as TSV</button>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+
+    <div class="tablebox"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="pager" id="pager"></div>
+  </div>
+
+  <div id="view-sources" class="view" hidden>
+    <div class="tablebox"><table id="srctbl" style="min-width:760px"><thead></thead><tbody></tbody></table></div>
+  </div>
+
+  <div id="view-operators" class="view" hidden>
+    <h2>Self-declared operator groups</h2>
+    <div class="tablebox"><table id="optbl" style="min-width:760px"><thead></thead><tbody></tbody></table></div>
+    <h2>Attributed by Marinade's validator registry</h2>
+    <div class="tablebox"><table id="opmtbl" style="min-width:760px"><thead></thead><tbody></tbody></table></div>
+  </div>
+
+  <div id="view-method" class="prose" hidden></div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" hidden aria-label="Validator detail"></aside>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (x, d = 0) => x == null || isNaN(x) ? "–" : Number(x).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const short = x => x == null ? "–" : Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + "M" : Math.abs(x) >= 1e3 ? (x / 1e3).toFixed(1) + "k" : fmt(x);
+const pct = (x, d = 1) => x == null ? "–" : fmt(x, d) + "%";
+const bps = x => x == null ? "–" : fmt(x / 100, x % 100 ? 1 : 0) + "%";
+const CAT = {institution: ["Institution", "inst"], project: ["Project", "proj"], developer: ["Developer / OSS", "devc"], community: ["Community", "comc"], independent: ["Independent", "indep"], private: ["Private", "priv"]};
+const CATVAR = {institution: "var(--inst)", project: "var(--proj)", developer: "var(--devc)", community: "var(--comc)", independent: "var(--indep)", private: "var(--priv)"};
+const OWN = new Set(["SELF_STAKE", "ID_STAKE", "BOND_STAKE"]);
+const FND = new Set(["SFDP_STAKE", "SF_INCENTIVE"]);
+const SRCCAT = {DELEGATION_PROGRAMS: "Delegation program", PERFORMANCE_POOLS: "Stake pool (performance)", COMMUNITY_POOLS: "Stake pool (community)", PAID_STAKEPOOLS: "Stake pool (auction)", CEX_POOL: "Exchange LST", DEX_POOL: "Protocol LST", PRIVATE_STAKEPOOLS: "Single-operator LST", BIG_OLD_LOCK_STAKES: "Large locked stake", OWN_STAKES: "Self stake", ALAMEDA_OLD_STAKES: "Former Alameda", MINOR_POOLS: "Minor pool"};
+let D, V, G, OPN = {}, state = {q: "", cats: new Set(), sfdp: "", src: "", client: "", country: "", prov: "", ver: "", op: "", opm: "", flag: "", preset: "overview", sort: "stake", dir: -1, page: 0, thr: 1000};
+const PAGE = 100;
+try { const s = JSON.parse(localStorage.getItem("vdir") || "{}"); if (s.preset) state.preset = s.preset; if (s.thr) state.thr = s.thr; } catch (e) {}
+
+const ava = r => { if (r.ic != null && D.meta.icon_rows) return `<span class="ava img" role="img" aria-label="" style="${sprite(r.ic, D.meta.icon_cols, D.meta.icon_rows)}"></span>`; return `<span class="ava" role="img" aria-label="No logo">?</span>`; };
+const dispName = r => r.name || (r.vote.slice(0, 5) + "…" + r.vote.slice(-5));
+const sprite = (ic, cols, rows) => `background-size:${cols * 100}% ${rows * 100}%;background-position:${cols > 1 ? (ic % cols) / (cols - 1) * 100 : 0}% ${rows > 1 ? Math.floor(ic / cols) / (rows - 1) * 100 : 0}%`;
+const poolLogo = (k, title = "", cls = "") => { const g = G[k] || {};
+  return g.ic != null && D.meta.pool_rows ? `<span class="lg img ${cls}" role="img" aria-label="${esc(g.name || k)}" title="${esc(title)}" style="${sprite(g.ic, D.meta.pool_cols, D.meta.pool_rows)}"></span>` : `<span class="lg ${cls}" title="${esc(title)}">?</span>`; };
+const logo = (k, amt, r, cls = "") => poolLogo(k, `${(G[k] || {name: k}).name}: ${fmt(amt)} SOL (${pct(amt / r.stake * 100)})`, cls);
+const srcList = (r, thr) => Object.entries(r.src).filter(([k, a]) => !OWN.has(k) && a >= thr).sort((a, b) => (FND.has(b[0]) - FND.has(a[0])) || b[1] - a[1]);
+const logosCell = (r, max = 12) => { const s = srcList(r, state.thr); return s.length ? `<span class="logos">${s.slice(0, max).map(([k, a]) => logo(k, a, r, FND.has(k) ? "fnd" : "")).join("")}${s.length > max ? `<span class="more">+${s.length - max}</span>` : ""}</span>` : `<span class="faint">–</span>`; };
+const sfdpTag = s => !s ? `<span class="faint">–</span>` : `<span class="tag ${s === "Approved" ? "ok" : s === "Rejected" ? "bad" : s === "Retired" ? "neutral" : "warn"}">${esc(s)}</span>`;
+const catTag = r => `<span class="tag ${CAT[r.cat][1]}">${CAT[r.cat][0]}</span>`;
+const sandCls = x => x == null ? "" : x >= 5 ? "c-bad" : x >= 3 ? "c-warn" : "";
+const poolSum = r => Object.entries(r.src).filter(([k]) => !OWN.has(k) && !FND.has(k) && !/^BIG_/.test(k)).reduce((s, [, a]) => s + a, 0);
+const nameCell = r => {
+  const sub = r.org && r.org !== r.name ? r.org : r.hint ? `Likely: ${r.hint}` : r.sub || (r.city ? `${r.city}, ${r.country}` : "");
+  const flags = (r.superminority ? ` <span class="tag sm" title="Within the top cumulative one-third of stake">SM</span>` : "") + (r.delinquent ? ` <span class="tag bad">Delinquent</span>` : "");
+  return `<div class="vname">${ava(r)}<div class="t"><b>${esc(dispName(r))}${flags}</b><small>${catTag(r)} ${esc(sub)}</small></div></div>`;
+};
+const contactLine = (r, k) => { const c = r.contact || {}; return k === "email" ? (c.email || []).map(esc).join(", ") : k === "x" ? (c.x ? "@" + esc(c.x) : "") : esc(c[k] || ""); };
+const site = r => r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(r.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 34))}</a>` : `<span class="faint">–</span>`;
+
+// Column: [sort key, header, numeric?, cell, sort value, header tooltip]
+const COL = {
+  rank: ["rank", "#", 1, r => r.rank, r => r.rank],
+  name: ["name", "Validator", 0, nameCell, r => (r.name || "~" + r.vote).toLowerCase()],
+  stake: ["stake", "Stake (SOL)", 1, r => `${fmt(r.stake)}<span class="sharebar" title="Share ${r.share}%"><i style="width:${Math.min(100, r.share / V[0].share * 100)}%"></i></span>`, r => r.stake],
+  share: ["share", "Share", 1, r => pct(r.share, 2), r => r.share],
+  d30: ["d30", "30d change", 1, r => r.d30 == null ? "–" : `<span class="${r.d30 < 0 ? "c-bad" : r.d30 > 0 ? "c-good" : ""}">${r.d30 > 0 ? "+" : ""}${short(r.d30)}</span>`, r => r.d30 ?? -Infinity],
+  d7: ["d7", "7d change", 1, r => r.d7 == null ? "–" : `<span class="${r.d7 < 0 ? "c-bad" : r.d7 > 0 ? "c-good" : ""}">${r.d7 > 0 ? "+" : ""}${short(r.d7)}</span>`, r => r.d7 ?? -Infinity],
+  comm: ["commission", "Infl", 1, r => r.commission == null ? "–" : fmt(r.commission, r.commission % 1 ? 1 : 0) + "%", r => r.commission ?? -1, "Validator's cut of inflation rewards"],
+  mev: ["mev_bps", "MEV", 1, r => bps(r.mev_bps), r => r.mev_bps ?? -1, "Validator's cut of MEV (Jito tips)"],
+  client: ["client", "Client", 0, r => `${esc(r.client)} <span class="faint num">${esc(r.version)}</span>`, r => r.client + r.version],
+  loc: ["city", "Location / provider", 0, r => r.city || r.provider ? `<div class="loc"><span>${r.city ? esc(r.city.replace(/ am Main| an der Lahn/, "")) + ", " + esc(r.country) : "–"}</span><small title="${r.asn ? "AS" + r.asn : ""}">${esc(r.provider || "–")}</small></div>` : `<span class="faint">–</span>`, r => (r.country || "~") + r.city],
+  prov: ["provider", "Provider", 0, r => esc(r.provider || "–"), r => (r.provider || "~").toLowerCase()],
+  sfdp: ["sfdp", "SFDP", 0, r => sfdpTag(r.sfdp), r => r.sfdp || "~"],
+  sfdpS: ["sfdp_stake", "SFDP stake", 1, r => r.sfdp_stake ? `${short(r.sfdp_stake)} <span class="faint">${pct(r.sfdp_stake / r.stake * 100, 0)}</span>` : `<span class="faint">–</span>`, r => r.sfdp_stake],
+  grant: ["sf_grant", "SF Incentive", 1, r => r.sf_grant ? `<b>${short(r.sf_grant)}</b> <span class="faint">${pct(r.sf_grant / r.stake * 100, 0)}</span>` : `<span class="faint">–</span>`, r => r.sf_grant, "Discretionary Foundation stake outside SFDP (Incentive Stake wallet)"],
+  logos: ["nsrc", "Stake sources", 0, r => logosCell(r), r => srcList(r, state.thr).length],
+  pools: ["pools", "Pools total", 1, r => { const p = poolSum(r); return p >= 1 ? `${short(p)} <span class="faint">${pct(p / r.stake * 100, 0)}</span>` : `<span class="faint">–</span>`; }, r => poolSum(r), "Stake from registered pools and LSTs, excluding Foundation, locked and self stake"],
+  self: ["self", "Self stake", 1, r => r.self ? short(r.self) : `<span class="faint">–</span>`, r => r.self],
+  other: ["other", "Unclassified (direct etc.)", 1, r => `${short(r.other)} <span class="faint">${pct(r.stake ? r.other / r.stake * 100 : 0, 0)}</span>`, r => r.other],
+  deleg: ["delegators", "Delegators", 1, r => fmt(r.delegators), r => r.delegators ?? -1],
+  skip: ["skip", "Skip", 1, r => r.skip == null ? "–" : `<span class="${r.skip >= 5 ? "c-bad" : r.skip >= 2 ? "c-warn" : ""}">${pct(r.skip, 2)}</span>`, r => r.skip ?? -1, "Share of leader slots missed in the previous epoch"],
+  vote: ["vote_success", "Vote success", 1, r => pct(r.vote_success, 2), r => r.vote_success ?? -1],
+  up: ["uptime", "Uptime", 1, r => pct(r.uptime, 2), r => r.uptime ?? -1],
+  slot: ["slot_ms", "Slot time (med)", 1, r => r.slot_ms == null ? "–" : `<span class="${r.slot_lag ? "c-bad" : ""}">${fmt(r.slot_ms)} ms</span>${r.slot_lag ? ` <span class="tag bad">Lagging</span>` : ""}`, r => r.slot_ms ?? -1, "Median slot duration when leader; the baseline is about 200 ms. The lagging flag is set by Trillium"],
+  sand: ["sand30", "Sandwich 30d", 1, r => r.sand30 == null ? "–" : `<span class="${sandCls(r.sand30)}">${pct(r.sand30)}</span>`, r => r.sand30 ?? -1, "Share of produced blocks containing a sandwich over 30 days (Ghost / sandwiched.me)"],
+  apy: ["apy", "Delegator APY", 1, r => pct(r.apy, 2), r => r.apy ?? -1, "Delegator APY for the previous epoch (compounded; inflation + MEV + shared rewards)"],
+
+
+  inc: ["incidents", "Incidents / rugs", 1, r => `${r.incidents || 0} / <span class="${r.rug ? "c-bad" : ""}">${r.rug || 0}</span>`, r => (r.rug || 0) * 100 + (r.incidents || 0), "Downtime incidents / commission rugs recorded by Marinade"],
+  age: ["age", "Age (epochs)", 1, r => fmt(r.age), r => r.age ?? -1, "Epochs in which the vote account earned vote credits"],
+  cat: ["cat", "Type", 0, r => `${catTag(r)} <span class="muted">${esc(r.sub || "")}</span>`, r => r.cat + (r.sub || "")],
+  summary: ["summary", "Summary", 0, r => `<span class="${r.summary ? "" : "muted"}">${esc(r.summary || r.details || (r.hint ? `No registered name. Most of its stake comes from ${r.hint}.` : "No validator-info registered."))}</span>`, r => r.summary || r.details || "~"],
+  web: ["website", "Website", 0, site, r => r.website || "~"],
+  x: ["x", "X", 0, r => contactLine(r, "x") || `<span class="faint">–</span>`, r => (r.contact || {}).x || "~"],
+  mail: ["email", "Email", 0, r => contactLine(r, "email") || `<span class="faint">–</span>`, r => ((r.contact || {}).email || ["~"])[0]],
+  tg: ["tg", "Telegram / Discord", 0, r => [contactLine(r, "tg") && "tg: " + contactLine(r, "tg"), contactLine(r, "discord") && "dc: " + contactLine(r, "discord")].filter(Boolean).join(" · ") || `<span class="faint">–</span>`, r => (r.contact || {}).tg || (r.contact || {}).discord || "~"],
+  kb: ["keybase", "Keybase / GitHub", 0, r => [contactLine(r, "keybase"), contactLine(r, "github") && "gh: " + contactLine(r, "github")].filter(Boolean).join(" · ") || `<span class="faint">–</span>`, r => (r.contact || {}).keybase || (r.contact || {}).github || "~"],
+};
+const gvCell = r => { const P = D.meta.proposals || []; if (!P.length) return `<span class="faint">–</span>`;
+  return `<span class="gv">${P.map(p => { const c = (r.gov || {})[p.id]; return `<i class="${c || ""}" title="${esc(p.id)} ${esc(p.title)}: ${c ? c : "no vote"}">${c ? ({for: "F", against: "N", abstain: "A", split: "S"})[c] : "·"}</i>`; }).join("")}</span>`; };
+const verCell = r => r.ver_ok === false ? `<span class="tag bad" title="Below this epoch's required version">Below required</span>` : r.ver_next_ok === false ? `<span class="tag warn" title="Meets this epoch's requirement but not next epoch's">Below next</span>` : r.ver_ok ? `<span class="tag ok">OK</span>` : `<span class="faint">–</span>`;
+const yn = (v, bad = "No") => v == null ? `<span class="faint">–</span>` : v ? `<span class="tag ok">Yes</span>` : `<span class="tag bad">${bad}</span>`;
+Object.assign(COL, {
+  exf: ["exf", "Stake ex-Foundation", 1, r => { const x = r.stake - r.sfdp_stake - r.sf_grant; return `${short(x)} <span class="faint">${pct(r.stake ? x / r.stake * 100 : 0, 0)}</span>`; }, r => r.stake - r.sfdp_stake - r.sf_grant, "Active stake excluding SFDP and SF Incentive delegations"],
+  bonus: ["sfdp_bonus", "SFDP bonus epochs", 1, r => r.sfdp_bonus == null ? `<span class="faint">–</span>` : pct(r.sfdp_bonus, 0), r => r.sfdp_bonus ?? -1, "Share of epochs in which the validator met the SFDP bonus criteria (Foundation API)"],
+  ver: ["ver_ok", "Version", 0, r => `<span class="num">${esc(r.version || "–")}</span> ${verCell(r)}`, r => (r.ver_ok === false ? 0 : r.ver_next_ok === false ? 1 : r.ver_ok ? 2 : 3), "Client version against the SFDP required versions for this epoch and the next"],
+  vat: ["vat", "VAT eligible", 0, r => yn(r.vat), r => r.vat == null ? -1 : +r.vat, "Eligible for the Alpenglow validator admission ticket, per Marinade's validator API"],
+  gov: ["gov", "SGP votes", 0, gvCell, r => Object.keys(r.gov || {}).length, "On-chain governance votes cast by the validator: F = for, N = against, A = abstain, S = split, · = no vote"],
+  op: ["op", "Operator group", 0, r => r.op ? `${esc(r.op)} <span class="faint num">×${OPN[r.op] || ""}</span>` : `<span class="faint">–</span>`, r => (r.op || "~").toLowerCase(), "Validators that declare the same operator in validator-info"],
+});
+const PRESET = {
+  overview: ["Overview", ["rank", "name", "stake", "d7", "comm", "mev", "client", "loc", "sfdp", "grant", "logos"]],
+  perf: ["Performance", ["rank", "name", "stake", "skip", "vote", "up", "slot", "sand", "apy", "inc", "age"]],
+  sources: ["Stake sources", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "pools", "self", "other", "deleg", "logos"]],
+  fnd: ["SFDP & governance", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "exf", "bonus", "ver", "vat", "gov"]],
+  contact: ["Operator & contact", ["rank", "name", "op", "summary", "web", "x", "mail", "tg", "kb"]],
+};
+const wrapCols = new Set(["summary"]);
+
+const FLAG = {verbad: r => r.ver_ok === false, vernext: r => r.ver_next_ok === false, novote: r => !Object.keys(r.gov || {}).length, novat: r => r.vat === false, multi: r => !!r.op, grant: r => r.sf_grant > 0, nofnd: r => !r.sfdp_stake && !r.sf_grant, superminority: r => r.superminority, slotlag: r => r.slot_lag, sand: r => (r.sand30 ?? 0) >= 3, c100: r => r.commission === 100, delinq: r => r.delinquent, dz: r => r.dz};
+function rows() {
+  const q = state.q.trim().toLowerCase();
+  let out = V.filter(r =>
+    (!state.cats.size || state.cats.has(r.cat)) &&
+    (!state.sfdp || (state.sfdp === "none" ? !r.sfdp : r.sfdp === state.sfdp)) &&
+    (!state.src || (r.src[state.src] || 0) >= Math.max(1, state.thr)) &&
+    (!state.client || r.client === state.client) &&
+    (!state.country || r.country === state.country) &&
+    (!state.prov || r.provider === state.prov) &&
+    (!state.ver || r.version === state.ver) && (!state.op || r.op === state.op) && (!state.opm || r.op_m === state.opm) &&
+    (!state.flag || FLAG[state.flag](r)) &&
+    (!q || r._s.includes(q)));
+  const c = Object.values(COL).find(c => c[0] === state.sort) || COL.stake;
+  out.sort((a, b) => { const x = c[4](a), y = c[4](b); return (x < y ? -1 : x > y ? 1 : 0) * state.dir || a.rank - b.rank; });
+  return out;
+}
+function render() {
+  const cols = PRESET[state.preset][1].map(k => COL[k]);
+  $("#tbl thead").innerHTML = "<tr>" + cols.map(c => `<th class="${c[2] ? "n" : ""}" data-k="${c[0]}" title="${esc(c[5] || "")}" aria-sort="${state.sort === c[0] ? (state.dir > 0 ? "ascending" : "descending") : "none"}">${esc(c[1])}${state.sort === c[0] ? `<span class="ar">${state.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("") + "</tr>";
+  const all = rows(), pages = Math.max(1, Math.ceil(all.length / PAGE));
+  state.page = Math.min(state.page, pages - 1);
+  const view = all.slice(state.page * PAGE, (state.page + 1) * PAGE);
+  $("#tbl tbody").innerHTML = view.map(r => `<tr data-v="${r.vote}" tabindex="0">` + cols.map((c, i) => `<td class="${c[2] ? "n" : ""}${wrapCols.has(PRESET[state.preset][1][i]) ? " wrapcell" : ""}">${c[3](r)}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="muted" style="padding:28px;text-align:center;cursor:default">No validators match. Clear the filters to see all of them.</td></tr>`;
+  const st = all.reduce((s, r) => s + r.stake, 0);
+  $("#count").innerHTML = `<b>${fmt(all.length)}</b> / ${fmt(V.length)} validators · <b>${short(st)}</b> SOL (${pct(st / D.meta.total_stake * 100)})`;
+  $("#pager").innerHTML = pages > 1 ? `<button class="btn" data-p="-1" ${state.page ? "" : "disabled"}>Previous</button><span class="muted num">${state.page + 1} / ${pages}</span><button class="btn" data-p="1" ${state.page < pages - 1 ? "" : "disabled"}>Next</button>` : "";
+  document.querySelectorAll("#presets button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === state.preset));
+  document.querySelectorAll("#catchips .chip").forEach(b => b.setAttribute("aria-pressed", state.cats.has(b.dataset.c)));
+  try { localStorage.setItem("vdir", JSON.stringify({preset: state.preset, thr: state.thr})); } catch (e) {}
+  return all;
+}
+
+function summary() {
+  const m = D.meta, sum = f => V.filter(f).reduce((s, r) => s + r.stake, 0), cnt = f => V.filter(f).length;
+  const sfdpStake = V.reduce((s, r) => s + r.sfdp_stake, 0), grant = V.reduce((s, r) => s + r.sf_grant, 0);
+  const sm = cnt(r => r.superminority);
+  const k = (l, v, s) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  $("#kpis").innerHTML =
+    k("Data as of", esc(m.stakemap_ts.slice(0, 10)), `${esc(m.stakemap_ts.slice(11, 16))} UTC · epoch ${m.epoch} (${m.epoch_pct}% elapsed)`) +
+    k("Validators", fmt(V.length), `${cnt(r => !r.name)} with no registered name`) +
+    k("Active stake", short(m.total_stake) + " SOL", `across ${fmt(V.length)} validators`) +
+    k("Superminority", sm, `top ${sm} hold one-third of stake`) +
+    k("SFDP Approved", cnt(r => r.sfdp === "Approved"), `${short(sfdpStake)} SOL delegated (${pct(sfdpStake / m.total_stake * 100)})`) +
+    k("SF Incentive Stake", cnt(r => r.sf_grant > 0), `${short(grant)} SOL outside SFDP`) +
+    k("No Foundation stake", cnt(r => !r.sfdp_stake && !r.sf_grant), `${pct(sum(r => !r.sfdp_stake && !r.sf_grant) / m.total_stake * 100)} of stake`) +
+    (m.required ? k("Below required version", cnt(r => r.ver_ok === false), `${cnt(r => r.ver_next_ok === false)} below epoch ${m.epoch + 1} minimum${m.required_next ? " (Agave " + esc(m.required_next.agave_min_version) + ")" : ""}`) : "");
+  const mix = (title, groups, note) => { const tot = groups.reduce((s, g) => s + g[1], 0);
+    return `<div class="mixbox"><h2>${title}</h2><div class="bar">${groups.map(g => `<i style="width:${g[1] / tot * 100}%;background:${g[2]}" title="${esc(g[0])} ${pct(g[1] / tot * 100)}"></i>`).join("")}</div><div class="legend">${groups.map(g => `<span><i class="dot" style="background:${g[2]}"></i>${esc(g[0])} <b class="num">${pct(g[1] / tot * 100)}</b><span class="faint num">${g[3] != null ? g[3] : ""}</span></span>`).join("")}</div>${note ? `<div class="faint" style="margin-top:6px;font-size:11.5px">${note}</div>` : ""}</div>`; };
+  const cats = Object.keys(CAT).map(c => [CAT[c][0], sum(r => r.cat === c), CATVAR[c], cnt(r => r.cat === c)]);
+  const cl = {}; V.forEach(r => { const f = /Firedancer/.test(r.client) ? (/Harmonic/.test(r.client) ? "Harmonic (Firedancer)" : r.client) : r.client; (cl[f] = cl[f] || [0, 0])[0] += r.stake; cl[f][1]++; });
+  const pal = ["var(--accent)", "var(--inst)", "var(--proj)", "var(--warn)", "var(--bad)", "var(--good)", "var(--priv)", "var(--faint)"];
+  const cls = Object.entries(cl).sort((a, b) => b[1][0] - a[1][0]); const top = cls.slice(0, 7), rest = cls.slice(7);
+  const clg = top.map(([n, [s, c]], i) => [n, s, pal[i], c]); if (rest.length) clg.push(["Other", rest.reduce((s, x) => s + x[1][0], 0), pal[7], rest.reduce((s, x) => s + x[1][1], 0)]);
+  const topn = f => { const o = {}; V.forEach(r => { const c = f(r); (o[c] = o[c] || [0, 0])[0] += r.stake; o[c][1]++; }); const s = Object.entries(o).sort((a, b) => b[1][0] - a[1][0]), a = s.slice(0, 7), b = s.slice(7); const g = a.map(([n, [st, c]], i) => [n, st, pal[i], c]); if (b.length) g.push(["Other", b.reduce((x, y) => x + y[1][0], 0), pal[7], b.reduce((x, y) => x + y[1][1], 0)]); return g; };
+  const co = {}; V.forEach(r => { const c = r.country || "Unknown"; (co[c] = co[c] || [0, 0])[0] += r.stake; co[c][1]++; });
+  const cos = Object.entries(co).sort((a, b) => b[1][0] - a[1][0]); const ct = cos.slice(0, 7), cr = cos.slice(7);
+  const cog = ct.map(([n, [s, c]], i) => [n, s, pal[i], c]); if (cr.length) cog.push(["Other", cr.reduce((s, x) => s + x[1][0], 0), pal[7], cr.reduce((s, x) => s + x[1][1], 0)]);
+  $("#mix").innerHTML = mix("Operator type (stake share)", cats) + mix("Client (stake share)", clg) + mix("Data center country (stake share)", cog) + mix("Server provider (stake share)", topn(r => r.provider || "Unknown")) + mix("Client version (stake share)", topn(r => r.version || "unknown"), m.required ? `Required this epoch: Agave ≥ ${esc(m.required.agave_min_version)}, Firedancer ≥ ${esc(m.required.firedancer_full_min_version)}` : "");
+  // Halt-risk checklist: can the loss of one thing take more than one-third of stake offline?
+  const top1 = f => { const o = {}; V.forEach(r => { const c = f(r); if (c) o[c] = (o[c] || 0) + r.stake; }); const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0] || ["–", 0]; return [e[0], e[1] / m.total_stake * 100]; };
+  const codebase = r => /Firedancer/.test(r.client) && !/Harmonic \(Agave\)/.test(r.client) ? "Firedancer-based" : /Unknown/.test(r.client) ? "" : "Agave-based";
+  const items = [
+    ["One data center (provider + city)", top1(r => r.provider && (r.metro || r.city) ? `${r.provider}, ${r.metro || r.city}` : "")],
+    ["One server provider", top1(r => r.provider)],
+    ["One network (ASN)", top1(r => r.asn ? "AS" + r.asn : "")],
+    ["One metro area", top1(r => r.metro || r.city)],
+    ["One country", top1(r => r.country)],
+    ["One client build", top1(r => r.client)],
+    ["One client codebase", top1(codebase)],
+    ["One client version", top1(r => r.version)],
+    ["One operator group (self-declared)", top1(r => r.op || r.name || "")],
+  ];
+  $("#checks").innerHTML = `<h2>Halt-risk checklist</h2><div class="faint" style="font-size:11.5px;margin-top:2px">Could the failure of a single item take more than one-third of stake offline? Shown with the largest holder in each dimension.</div><div class="checks">${items.map(([l, [who, p]]) => `<div class="check"><span class="tag ${p >= 33.34 ? "bad" : p >= 25 ? "warn" : "ok"}">${p >= 33.34 ? "At risk" : p >= 25 ? "Close" : "OK"}</span><span>${esc(l)}<small>${esc(who)}</small></span><b class="num">${pct(p)}</b></div>`).join("")}<div class="check"><span class="tag ${sm < 20 ? "warn" : "ok"}">${sm < 20 ? "Low" : "OK"}</span><span>Validators needed to halt (superminority)<small>Smallest set holding one-third of stake</small></span><b class="num">${sm}</b></div></div>`;
+}
+
+function sourcesView() {
+  const rowsS = Object.entries(G).map(([k, g]) => ({k, ...g})).sort((a, b) => b.total - a.total);
+  $("#srctbl thead").innerHTML = "<tr><th>Source</th><th>Kind</th><th class='n'>SOL delegated</th><th class='n'>Share of all stake</th><th class='n'>Validators (≥ 1 SOL)</th><th>Largest delegates</th></tr>";
+  $("#srctbl tbody").innerHTML = rowsS.map(g => { const top = V.filter(r => r.src[g.k] >= 1).sort((a, b) => b.src[g.k] - a.src[g.k]).slice(0, 4);
+    return `<tr data-g="${g.k}" tabindex="0"><td><span class="vname">${poolLogo(g.k)}<b>${esc(g.name)}</b></span></td><td class="muted">${esc(SRCCAT[g.cat] || g.cat)}</td><td class="n">${fmt(g.total)}</td><td class="n">${pct(g.total / D.meta.total_stake * 100, 2)}</td><td class="n">${fmt(g.n)}</td><td class="muted" style="white-space:normal;min-width:260px">${top.map(r => `${esc(dispName(r))} <span class="num faint">${short(r.src[g.k])}</span>`).join(" · ")}</td></tr>`; }).join("");
+}
+
+function operatorsView() {
+  const build = (key, sel, basisCol) => { const g = {}; V.forEach(r => { const k = r[key]; if (!k) return; (g[k] = g[k] || []).push(r); });
+    const rowsO = Object.entries(g).filter(([, a]) => a.length >= (basisCol ? 2 : 1)).map(([k, a]) => ({k, a, st: a.reduce((s, r) => s + r.stake, 0)})).sort((a, b) => b.st - a.st);
+    $(sel + " thead").innerHTML = `<tr><th>Operator</th><th class="n">Validators</th><th class="n">Stake (SOL)</th><th class="n">Share</th>${basisCol ? "<th>Basis</th>" : ""}<th>Validators in the group</th></tr>`;
+    $(sel + " tbody").innerHTML = rowsO.map(o => `<tr data-o="${esc(o.k)}" tabindex="0"><td><b>${esc(o.k)}</b></td><td class="n">${o.a.length}</td><td class="n">${fmt(o.st)}</td><td class="n">${pct(o.st / D.meta.total_stake * 100, 2)}</td>${basisCol ? `<td class="muted">${esc([...new Set(o.a.map(r => r.op_basis))].join("; "))}</td>` : ""}<td class="muted" style="white-space:normal;min-width:280px">${o.a.slice(0, 8).map(r => `${esc(dispName(r))} <span class="num faint">${short(r.stake)}</span>`).join(" · ")}${o.a.length > 8 ? ` · +${o.a.length - 8}` : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="muted" style="cursor:default">None.</td></tr>`; };
+  build("op", "#optbl", true); build("op_m", "#opmtbl", false);
+}
+
+function methodView() {
+  const m = D.meta;
+  $("#view-method").innerHTML = `
+  <div class="note">The data is joined from sources captured at different times. Stake and stake sources are from epoch ${m.epoch} (${esc(m.stakemap_ts.slice(0, 16).replace("T", " "))} UTC). Skip rate, slot time and APY are from epoch ${m.perf_epoch ?? "–"}. Sandwich rates come from the latest published CSV, which ends at epoch ${m.sandwich_epoch ?? "–"}.</div>
+  <h2>Sources</h2>
+  <div class="tablebox"><table><thead><tr><th>Fields</th><th>Source</th><th>Notes</th></tr></thead><tbody>
+  <tr><td>Validator set, stake, stake sources, fees, client, age</td><td><a href="https://stakemap.info/" target="_blank" rel="noopener">StakeMap by CryptoVik</a> (CC BY 4.0)</td><td>Stake-account authorities are matched against a registry of pools, delegation programs and exchanges. Anything unmatched is shown as Unclassified.</td></tr>
+  <tr><td>SFDP status</td><td><a href="https://solana.org/delegation-program" target="_blank" rel="noopener">Solana Foundation public API</a></td><td>Matched by identity key. Blank means the validator is not in the program.</td></tr>
+  <tr><td>Skip rate, slot time, APY, data center, DoubleZero</td><td><a href="https://trillium.so/" target="_blank" rel="noopener">Trillium</a> (CC BY 4.0)</td><td>One epoch behind. The slot-time lagging flag is Trillium's.</td></tr>
+  <tr><td>Vote success, uptime</td><td><a href="https://stakewiz.com/" target="_blank" rel="noopener">Stakewiz</a></td><td></td></tr>
+  <tr><td>30-day stake change, delegator count, incidents, commission rugs</td><td><a href="https://marinade.finance/" target="_blank" rel="noopener">Marinade validators API</a></td><td></td></tr>
+  <tr><td>Sandwich rate 30d</td><td><a href="https://sandwiched.me/downloads" target="_blank" rel="noopener">Ghost / sandwiched.me data export</a></td><td>Share of blocks containing a single-slot sandwich. The network median is about 1%.</td></tr>
+  <tr><td>Required versions, SFDP bonus epochs, testnet identity</td><td><a href="https://solana.org/delegation-program" target="_blank" rel="noopener">Solana Foundation public API</a></td><td></td></tr>
+  <tr><td>Governance votes</td><td>On-chain governance program (govYkyQ3…CAZU)</td><td>Vote accounts decoded directly.</td></tr>
+  <tr><td>Contact details</td><td>On-chain validator-info (website, keybase, description)</td><td>Email, X, Telegram, Discord and GitHub handles are extracted from the description. Operators who publish none are left blank.</td></tr>
+  </tbody></table></div>
+  <h2>Definitions</h2>
+  <ul>
+    <li><b>Type</b>: Institution = exchanges, financial institutions, custodians, asset managers, listed treasury companies and institutional staking providers. Project = run by a protocol, product or company building on Solana. Developer / OSS = run by core or client engineers (for example Anza or Firedancer developers) and open-source builders. Community = run by or for a DAO, NFT community, Superteam chapter or similar group. Independent = any other named node. Private = no name registered in validator-info. The largest and best-known operators are classified by hand; other named nodes whose validator-info says core contributor, open source, DAO or Superteam are placed by rule, and the rest default to Independent.</li>
+    <li><b>SFDP stake</b>: stake from the two Foundation Delegation Program wallets. <b>SF Incentive</b>: stake from the Foundation's discretionary Incentive Stake wallet, which is separate from SFDP. The initial delegations to Firedancer operators came from this wallet.</li>
+    <li><b>Stake source logos</b>: Foundation sources first, then by amount. Delegations below the minimum are hidden. Self stake and Marinade bonds are excluded.</li>
+    <li><b>Likely</b>: for an unnamed node, when a dedicated LST that delegates to only one or two validators supplies most of its stake, that LST is shown as a clue. It does not confirm who operates the node.</li>
+    <li><b>Operator groups</b>: validators are grouped only on what they declare themselves in validator-info: a name that states the operator (\"X by Y\"), or the same leading name together with the same website domain. Nothing is inferred from keys, funding or hosting. Marinade's registry attributes more nodes to operators, including unnamed ones; that attribution is shown separately and is not merged into the groups.</li>
+    <li><b>Required version</b>: the minimum client versions the Foundation publishes for SFDP participants, for this epoch and the next. Development builds whose numbering cannot be compared are left unjudged.</li>
+    <li><b>Halt-risk checklist</b>: for each dimension, the largest single holder's share of stake. At risk = above one-third, the level at which its failure alone would stop the network from finalizing. Close = above 25%.</li>
+    <li><b>SGP votes</b>: votes cast by the validator itself in the on-chain governance program (SGP-0001 to SGP-0003, voting epochs 1021 to 1024). Delegator overrides are not counted. Earlier SIMD signalling votes used a different mechanism and are not included. Validators that started after the vote show as no vote.</li>
+    <li><b>VAT eligible / BLS key</b>: Alpenglow readiness as reported by Marinade's validator API.</li>
+    <li><b>Superminority (SM)</b>: the largest validators that together hold one-third of stake.</li>
+    <li><b>Fees</b>: the validator's cut of inflation rewards / MEV (Jito tips). Block-reward commission is omitted from the table because every validator currently keeps 100%; the detail panel shows it only where it differs.</li>
+  </ul>
+  <p class="muted">Source code, classification file and corrections: <a href="https://github.com/nagumo-dawnlabs/solana-validator-directory" target="_blank" rel="noopener">github.com/nagumo-dawnlabs/solana-validator-directory</a>. Updated daily.</p>
+  <p class="muted">Generated ${esc(m.generated_utc.replace("T", " ").replace("Z", " UTC"))} · Data: StakeMap by CryptoVik, Trillium, Stakewiz, JPool, Marinade, Solana Foundation, Ghost.</p>`;
+}
+
+function openSheet(vote) {
+  const r = V.find(x => x.vote === vote); if (!r) return;
+  const c = r.contact || {}, tot = r.stake || 1;
+  const src = Object.entries(r.src).sort((a, b) => b[1] - a[1]); if (r.other >= 1) src.push(["OTHER", r.other]); src.sort((a, b) => b[1] - a[1]);
+  const mt = (l, v, cls = "") => `<div><div class="l">${l}</div><div class="v ${cls}">${v}</div></div>`;
+  const key = (l, v) => `<dt>${l}</dt><dd><span class="key">${esc(v)}</span><button class="copy" data-copy="${esc(v)}" type="button">Copy</button></dd>`;
+  const cl = [c.email && ["Email", c.email.map(esc).join(", ")], c.x && ["X", `<a href="https://x.com/${esc(c.x)}" target="_blank" rel="noopener">@${esc(c.x)}</a>`], c.tg && ["Telegram", "@" + esc(c.tg)], c.discord && ["Discord", esc(c.discord)], c.keybase && ["Keybase", `<a href="https://keybase.io/${esc(c.keybase)}" target="_blank" rel="noopener">${esc(c.keybase)}</a>`], c.github && ["GitHub", `<a href="https://github.com/${esc(c.github)}" target="_blank" rel="noopener">${esc(c.github)}</a>`]].filter(Boolean);
+  $("#sheet").innerHTML = `
+  <header><div style="min-width:0"><h2 style="display:flex;gap:10px;align-items:center">${ava(r)}<span style="min-width:0">${esc(dispName(r))}</span></h2><div style="margin-top:6px">${catTag(r)} <span class="muted">${esc(r.sub || "")}${r.org ? " · " + esc(r.org) : ""}</span> ${r.superminority ? `<span class="tag sm">Superminority</span>` : ""} ${r.delinquent ? `<span class="tag bad">Delinquent</span>` : ""}</div></div><button class="btn" id="close" type="button" aria-label="Close">Close</button></header>
+  <div>${r.summary ? `<p style="margin:0 0 6px">${esc(r.summary)}</p>` : ""}${r.hint ? `<p style="margin:0 0 6px" class="c-warn">Likely: most of its stake comes from ${esc(r.hint)}.</p>` : ""}${r.details ? `<p class="muted" style="margin:0;overflow-wrap:anywhere">validator-info: ${esc(r.details)}</p>` : (!r.summary ? `<p class="muted" style="margin:0">No validator-info registered.</p>` : "")}</div>
+  <section><h3>Operator &amp; contact</h3><dl class="kv">
+    <dt>Website</dt><dd>${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">${esc(r.website)}</a>` : "–"}</dd>
+    ${cl.map(([l, v]) => `<dt>${l}</dt><dd>${v}</dd>`).join("") || `<dt>Contact</dt><dd class="muted">None published in validator-info</dd>`}
+    ${r.op ? `<dt>Operator group</dt><dd>${esc(r.op)} <span class="muted">· ${OPN[r.op]} validators · ${esc(r.op_basis || "")}</span></dd>` : ""}
+    ${r.op_m ? `<dt>Per Marinade registry</dt><dd>${esc(r.op_m)} <span class="muted">· third-party attribution</span></dd>` : ""}
+    ${key("Vote account", r.vote)}${key("Identity", r.identity)}
+  </dl></section>
+  <section><h3>Stake</h3><div class="metrics">
+    ${mt("Active", short(r.stake))}${mt("Rank / share", `#${r.rank} · ${pct(r.share, 2)}`)}${mt("7d / 30d", `${r.d7 == null ? "–" : (r.d7 > 0 ? "+" : "") + short(r.d7)} / ${r.d30 == null ? "–" : (r.d30 > 0 ? "+" : "") + short(r.d30)}`)}
+    ${mt("Activating", short(r.activating))}${mt("Deactivating", short(r.deactivating))}${mt("Delegators / accounts", `${fmt(r.delegators)} / ${fmt(r.accounts)}`)}
+  </div></section>
+  <section><h3>Foundation stake</h3><dl class="kv">
+    <dt>SFDP status</dt><dd>${sfdpTag(r.sfdp)}${r.sfdp_epoch ? ` <span class="muted">onboarded epoch ${r.sfdp_epoch}</span>` : ""}</dd>
+    <dt>SFDP stake</dt><dd class="num">${r.sfdp_stake ? `${fmt(r.sfdp_stake)} SOL (${pct(r.sfdp_stake / tot * 100)})` : "None"}</dd>
+    <dt>SF Incentive Stake</dt><dd class="num">${r.sf_grant ? `${fmt(r.sf_grant)} SOL (${pct(r.sf_grant / tot * 100)})` : "None"}</dd>
+    <dt>Stake ex-Foundation</dt><dd class="num">${fmt(r.stake - r.sfdp_stake - r.sf_grant)} SOL (${pct((r.stake - r.sfdp_stake - r.sf_grant) / tot * 100)})</dd>
+    ${r.sfdp_bonus != null ? `<dt>SFDP bonus epochs</dt><dd class="num">${pct(r.sfdp_bonus, 0)}</dd>` : ""}
+    ${r.sfdp_self != null ? `<dt>Avg self stake (SFDP)</dt><dd class="num">${fmt(r.sfdp_self)} SOL</dd>` : ""}
+    ${r.testnet ? `<dt>Testnet identity</dt><dd><span class="key">${esc(r.testnet)}</span></dd>` : ""}
+  </dl></section>
+  <section><h3>Readiness &amp; governance</h3><dl class="kv">
+    <dt>Version</dt><dd><span class="num">${esc(r.version || "–")}</span> ${verCell(r)}</dd>
+    <dt>VAT eligible</dt><dd>${yn(r.vat)}${r.vat_runway != null ? ` <span class="muted">runway ${fmt(r.vat_runway)} epochs</span>` : ""}</dd>
+    <dt>BLS key</dt><dd>${yn(r.bls, "Not registered")}</dd>
+    ${(D.meta.proposals || []).map(p => { const c = (r.gov || {})[p.id]; return `<dt>${esc(p.id)}</dt><dd>${c ? `<span class="tag ${c === "for" ? "ok" : c === "against" ? "bad" : "warn"}">${c[0].toUpperCase() + c.slice(1)}</span>` : `<span class="tag neutral">No vote</span>`} <span class="muted">${esc(p.title)}</span></dd>`; }).join("")}
+  </dl></section>
+  <section><h3>Stake sources</h3>${src.map(([k, a]) => `<div class="srcrow">${k === "OTHER" ? `<span class="lg">–</span>` : logo(k, a, r)}<span class="nm">${esc(k === "OTHER" ? "Unclassified (direct delegations etc.)" : (G[k] || {name: k}).name)}</span><span class="num" style="text-align:right">${fmt(a)}</span><span class="num muted" style="text-align:right">${pct(a / tot * 100)}</span><span class="bw"><i style="width:${Math.min(100, a / tot * 100)}%"></i></span></div>`).join("") || `<span class="muted">No breakdown</span>`}</section>
+  <section><h3>Fees &amp; setup</h3><dl class="kv">
+    <dt>Inflation</dt><dd class="num">${r.commission == null ? "–" : r.commission + "%"}</dd><dt>MEV (Jito tips)</dt><dd class="num">${bps(r.mev_bps)}</dd>${r.block_bps != null && r.block_bps !== 10000 ? `<dt>Block rewards</dt><dd class="num">${bps(r.block_bps)}</dd>` : ""}
+    <dt>Client</dt><dd>${esc(r.client)} <span class="num muted">${esc(r.version)}</span>${r.bam ? " · BAM" : ""}${r.harmonic ? " · Harmonic " + esc(r.harmonic) : ""}${r.dz ? " · DoubleZero" : ""}</dd>
+    <dt>Data center</dt><dd>${r.city ? `${esc(r.city)}, ${esc(r.country)}` : "–"}${r.provider ? ` · ${esc(r.provider)}` : ""}${r.asn ? ` <span class="muted num">AS${r.asn}</span>` : ""}</dd>
+    <dt>Age</dt><dd class="num">${fmt(r.age)} epochs${r.first_epoch ? ` (first stake: epoch ${r.first_epoch})` : ""}</dd>
+  </dl></section>
+  <section><h3>Performance</h3><div class="metrics">
+    ${mt("Skip", pct(r.skip, 2), r.skip >= 5 ? "c-bad" : "")}${mt("Vote success", pct(r.vote_success, 2))}${mt("Uptime", pct(r.uptime, 2))}
+    ${mt("Slot time (med)", r.slot_ms == null ? "–" : `${fmt(r.slot_ms)} ms`, r.slot_lag ? "c-bad" : "")}${mt("Sandwich 30d", pct(r.sand30), sandCls(r.sand30))}${mt("Delegator APY", pct(r.apy, 2))}
+    ${mt("Incidents / rugs", `${r.incidents || 0} / ${r.rug || 0}`, r.rug ? "c-bad" : "")}
+  </div>${r.slot_lag ? `<span class="c-bad">Slot time flagged as lagging by Trillium.</span>` : ""}${r.jito_blacklist ? `<span class="c-bad">On the Jito blacklist.</span>` : ""}</section>
+  <section><h3>Elsewhere</h3><div class="links">
+    <a href="https://stakewiz.com/validator/${r.vote}" target="_blank" rel="noopener">Stakewiz</a>
+    <a href="https://sandwiched.me/validators/${r.vote}" target="_blank" rel="noopener">sandwiched.me</a>
+    <a href="https://solanabeach.io/validator/${r.vote}" target="_blank" rel="noopener">Solana Beach</a>
+    <a href="https://www.jito.network/stakenet/steward/${r.vote}" target="_blank" rel="noopener">Jito StakeNet</a>
+    <a href="https://solscan.io/account/${r.vote}" target="_blank" rel="noopener">Solscan</a>
+  </div></section>`;
+  $("#sheet").hidden = false; $("#scrim").hidden = false; $("#sheet").scrollTop = 0; $("#close").focus();
+}
+const closeSheet = () => { $("#sheet").hidden = true; $("#scrim").hidden = true; };
+
+function route() {
+  const v = ["validators", "operators", "sources", "method"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "validators";
+  ["validators", "operators", "sources", "method"].forEach(n => $("#view-" + n).hidden = n !== v);
+  document.querySelectorAll(".tabs a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+}
+function tsv(all) {
+  const h = ["rank", "name", "category", "sub", "org", "vote", "identity", "stake_sol", "share_pct", "commission_pct", "mev_bps", "block_bps", "client", "version", "city", "country", "provider", "sfdp_state", "sfdp_stake", "sf_incentive_stake", "pool_stake", "self_stake", "unclassified_stake", "sources", "skip_pct", "vote_success", "uptime", "slot_median_ms", "slot_lag", "sandwich_30d", "apy", "website", "email", "x", "telegram", "discord", "keybase", "summary"];
+  const line = r => [r.rank, r.name, CAT[r.cat][0], r.sub, r.org, r.vote, r.identity, r.stake, r.share, r.commission, r.mev_bps, r.block_bps, r.client, r.version, r.city, r.country, r.provider, r.sfdp, r.sfdp_stake, r.sf_grant, Math.round(poolSum(r)), r.self, r.other, srcList(r, state.thr).map(([k, a]) => `${(G[k] || {name: k}).name}=${Math.round(a)}`).join("; "), r.skip, r.vote_success, r.uptime, r.slot_ms, r.slot_lag ? 1 : 0, r.sand30, r.apy, r.website, ((r.contact || {}).email || []).join(","), (r.contact || {}).x, (r.contact || {}).tg, (r.contact || {}).discord, (r.contact || {}).keybase, r.summary || r.details, ].map(x => String(x ?? "").replace(/[\t\n\r]+/g, " ")).join("\t");
+  return [h.join("\t"), ...all.map(line)].join("\n");
+}
+
+function init(d) {
+  D = d; V = d.validators; G = d.groups;
+  V.forEach(r => r._s = [r.name, r.org, r.sub, r.vote, r.identity, r.city, r.country, r.provider, r.client, r.hint, r.summary, r.website].filter(Boolean).join(" ").toLowerCase());
+  const m = d.meta;
+  $("#stamp").innerHTML = `<span>epoch <b>${m.epoch}</b></span><span>stake: <b>${esc(m.stakemap_ts.slice(0, 10))}</b></span><span>performance: epoch <b>${m.perf_epoch ?? "–"}</b></span><span>sandwich: to epoch <b>${m.sandwich_epoch ?? "–"}</b></span>`;
+  $("#catchips").innerHTML = Object.keys(CAT).map(c => `<button class="chip" type="button" data-c="${c}" aria-pressed="false"><i class="dot" style="background:${CATVAR[c]}"></i>${CAT[c][0]}</button>`).join("");
+  $("#presets").innerHTML = Object.entries(PRESET).map(([k, p]) => `<button type="button" data-p="${k}">${p[0]}</button>`).join("");
+  const opt = (sel, items) => $(sel).insertAdjacentHTML("beforeend", items.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""));
+  const tally = f => { const o = {}; V.forEach(r => { const k = f(r); if (k) o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  opt("#f-sfdp", [...tally(r => r.sfdp).map(([k, n]) => [k, `SFDP: ${k} (${n})`]), ["none", `SFDP: not in program (${V.filter(r => !r.sfdp).length})`]]);
+  opt("#f-src", Object.entries(G).filter(([k]) => !OWN.has(k)).sort((a, b) => b[1].total - a[1].total).map(([k, g]) => [k, `${g.name} (${g.n})`]));
+  opt("#f-client", tally(r => r.client).map(([k, n]) => [k, `${k} (${n})`]));
+  opt("#f-country", tally(r => r.country).map(([k, n]) => [k, `${k} (${n})`]));
+  opt("#f-ver", tally(r => r.version).map(([k, n]) => [k, `${k} (${n})`]));
+  opt("#f-prov", tally(r => r.provider).map(([k, n]) => [k, `${k} (${n})`]));
+  $("#thr").value = String(state.thr);
+  V.forEach(r => { if (r.op) OPN[r.op] = (OPN[r.op] || 0) + 1; });
+  summary(); sourcesView(); operatorsView(); methodView(); render(); route();
+  const pick = (sel, key) => $(sel + " tbody").addEventListener("click", e => { const tr = e.target.closest("tr[data-o]"); if (!tr) return; $("#reset").click(); state[key] = tr.dataset.o; state.preset = "contact"; location.hash = "#validators"; render(); route(); });
+  pick("#optbl", "op"); pick("#opmtbl", "opm");
+
+  const upd = () => { state.page = 0; render(); };
+  $("#q").addEventListener("input", e => { state.q = e.target.value; upd(); });
+  [["#f-sfdp", "sfdp"], ["#f-src", "src"], ["#f-client", "client"], ["#f-country", "country"], ["#f-prov", "prov"], ["#f-ver", "ver"], ["#f-flag", "flag"]].forEach(([s, k]) => $(s).addEventListener("change", e => { state[k] = e.target.value; upd(); }));
+  $("#thr").addEventListener("change", e => { state.thr = +e.target.value; upd(); });
+  $("#catchips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; state.cats.has(b.dataset.c) ? state.cats.delete(b.dataset.c) : state.cats.add(b.dataset.c); upd(); });
+  $("#presets").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.preset = b.dataset.p; render(); } });
+  $("#reset").addEventListener("click", () => { Object.assign(state, {q: "", sfdp: "", src: "", client: "", country: "", prov: "", ver: "", op: "", opm: "", flag: "", page: 0}); state.cats.clear(); ["#q", "#f-sfdp", "#f-src", "#f-client", "#f-country", "#f-prov", "#f-ver", "#f-flag"].forEach(s => $(s).value = ""); render(); });
+  $("#tbl thead").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = (k === "name" || k === "rank" || k === "cat") ? 1 : -1; } upd(); });
+  $("#tbl tbody").addEventListener("click", e => { if (e.target.closest("a")) return; const tr = e.target.closest("tr[data-v]"); if (tr) openSheet(tr.dataset.v); });
+  $("#tbl tbody").addEventListener("keydown", e => { if (e.key === "Enter") { const tr = e.target.closest("tr[data-v]"); if (tr) openSheet(tr.dataset.v); } });
+  $("#pager").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (b) { state.page += +b.dataset.p; render(); $("#tbl").scrollIntoView({block: "start"}); } });
+  $("#srctbl tbody").addEventListener("click", e => { const tr = e.target.closest("tr[data-g]"); if (!tr) return; state.src = tr.dataset.g; $("#f-src").value = state.src; state.preset = "sources"; state.thr = 1; $("#thr").value = "1"; state.page = 0; location.hash = "#validators"; render(); route(); });
+  $("#scrim").addEventListener("click", closeSheet);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+  $("#sheet").addEventListener("click", e => {
+    if (e.target.id === "close") return closeSheet();
+    const b = e.target.closest("[data-copy]"); if (!b) return;
+    const done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1200); };
+    navigator.clipboard.writeText(b.dataset.copy).then(done).catch(() => { const s = b.previousElementSibling, rg = document.createRange(); rg.selectNodeContents(s); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); });
+  });
+  $("#copytsv").addEventListener("click", e => { const b = e.currentTarget, all = rows(); navigator.clipboard.writeText(tsv(all)).then(() => { b.textContent = `Copied ${all.length} rows`; }).catch(() => { b.textContent = "Could not copy"; }).finally(() => setTimeout(() => b.textContent = "Copy shown rows as TSV", 1800)); });
+  addEventListener("hashchange", route);
+}
+fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(init).catch(e => { const el = $("#err"); el.hidden = false; el.textContent = "The data file (data.json) could not be loaded. Reload the page. (" + e.message + ")"; });
+})();
+</script>

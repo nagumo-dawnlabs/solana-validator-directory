@@ -1,0 +1,1185 @@
+{
+"_doc": "Source of truth for operator type and summary. re = regex on name (case-insensitive), web = regex on website, key = exact vote or identity pubkeys. First match wins. dev = Developer / Open Source tag (core and client engineers, open-source builders), com = Community tag (DAOs, NFT communities, Superteam chapters), jp = Japan-related. Summaries are one line, based on public information and validator-info.",
+"entries": [
+{
+"cat": "project",
+"sub": "LST / stake pool",
+"org": "Sanctum",
+"summary": "Sanctum's validator. Receives stake from Sanctum's LSTs.",
+"key": [
+"LSTmLs1DENX82ihc7jU134mydiV3NDEPXsRrekAY6Ys"
+]
+},
+{
+"cat": "project",
+"sub": "Data / analytics",
+"org": "Solana Beach",
+"re": "^solana beach",
+"summary": "Validator of the Solana Beach explorer, run by Staking Facilities.",
+"dev": true
+},
+{
+"cat": "project",
+"sub": "",
+"org": "Velox",
+"re": "^velox validator",
+"summary": ""
+},
+{
+"cat": "project",
+"sub": "",
+"org": "JStaking",
+"re": "^jstaking",
+"summary": ""
+},
+{
+"cat": "institution",
+"sub": "",
+"org": "KEY3",
+"re": "^key3$",
+"summary": ""
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Superteam",
+"re": "superteam",
+"summary": "Validator associated with a regional Superteam community.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Radiants",
+"re": "^radiants",
+"summary": "Validator of the Radiants community.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "The Chimpions",
+"re": "chimpions",
+"summary": "NFT community The Chimpions.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Ded Monkes",
+"re": "^ded monkes",
+"summary": "NFT community Ded Monkes.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Mindfolk",
+"re": "mindfolk",
+"summary": "NFT art community Mindfolk.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Sentries",
+"re": "sentries",
+"summary": "Sentries-branded community validator.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Solana Chinese Community",
+"re": "solana chinese community",
+"summary": "Validator of a Chinese-language Solana community.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Project Super",
+"re": "^project super",
+"summary": "Community-based validator that gives back to its stakers.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Degen DAO (DICS)",
+"re": "^dics",
+"summary": "Validator owned by the Degen DAO.",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "GREED Academy",
+"re": "^greed academy",
+"summary": "Uses validator profits to fund education and public goods.",
+"com": true
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Figment",
+"summary": "Canada-based institutional staking provider. Also runs white-label validators such as Ledger Live's.",
+"re": "figment"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Binance",
+"summary": "The largest exchange by volume. Receives BNSOL and exchange staking flows.",
+"re": "^binance"
+},
+{
+"cat": "institution",
+"sub": "Asset manager / investor",
+"org": "Bitwise",
+"summary": "Staking arm of US crypto asset manager Bitwise. Also stakes SOL held by its own ETPs.",
+"re": "bitwise"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Kraken",
+"summary": "In-house validators of the US exchange Kraken.",
+"re": "^kraken"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Everstake",
+"summary": "Ukraine-founded staking provider serving retail and institutions across many chains.",
+"re": "^everstake"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Staking Facilities",
+"summary": "Munich-based staking provider. Also runs the Solana Beach explorer.",
+"re": "staking facilities|solana beach"
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "Galaxy",
+"summary": "Staking arm of Galaxy, the listed US digital-asset financial firm.",
+"re": "^galaxy"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Kiln",
+"summary": "France-founded enterprise staking platform. Most stake arrives through custodians and wallets.",
+"re": "^kiln"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Upbit (Dunamu)",
+"summary": "Staking service of Upbit, South Korea's largest exchange.",
+"re": "^upbit"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "P2P.org",
+"summary": "Large non-custodial institutional staking provider. Active on Solana since its early days.",
+"re": "^p2p\\.org"
+},
+{
+"cat": "institution",
+"sub": "Listed treasury company",
+"org": "Forward Industries",
+"summary": "Nasdaq-listed Solana treasury company. Issues its own LST, fwdSOL.",
+"re": "^forward industries"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "OKX",
+"summary": "Validator behind OKX Earn.",
+"re": "^okx"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Coinbase",
+"summary": "Institutional staking infrastructure of the listed US exchange Coinbase, spread across several nodes.",
+"re": "^coinbase"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Twinstake",
+"summary": "UK-based staking provider serving institutions only.",
+"re": "twinstake"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Luganodes",
+"summary": "Swiss institutional staking provider.",
+"re": "^luganodes"
+},
+{
+"cat": "institution",
+"sub": "Asset manager / investor",
+"org": "Anagram",
+"summary": "In-house validator of Anagram, a crypto investment and development firm.",
+"re": "^anagram"
+},
+{
+"cat": "institution",
+"sub": "Listed treasury company",
+"org": "MAVAN (BitMine)",
+"summary": "Institutional staking network operated via bitminetech.io.",
+"re": "^mavan"
+},
+{
+"cat": "institution",
+"sub": "Listed treasury company",
+"org": "Solana Company",
+"summary": "Validator of Solana Company (solanacompany.co), a Solana treasury company.",
+"re": "^sol prime"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Bybit",
+"summary": "Exchange Bybit. Receives bbSOL stake.",
+"re": "^bybit"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Gate",
+"summary": "Validator behind Gate Earn. Receives GTSOL stake.",
+"re": "^gate earn"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Bitget",
+"summary": "Validator of Bitget's wallet arm. Receives BGSOL stake.",
+"re": "^bitget"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Gemini",
+"summary": "Institutional staking by the US exchange Gemini.",
+"re": "^gemini"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Uphold",
+"summary": "US multi-asset trading platform Uphold.",
+"re": "^uphold"
+},
+{
+"cat": "institution",
+"sub": "Wallet",
+"org": "Trust Wallet",
+"summary": "Validator serving Trust Wallet users.",
+"re": "^trust nodes"
+},
+{
+"cat": "project",
+"sub": "Wallet",
+"org": "Tangem",
+"summary": "Validator of hardware wallet maker Tangem, per its registered website.",
+"web": "tangem\\.com"
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "Anchorage Digital",
+"summary": "US federally chartered crypto bank. A delegation target for institutional custody clients.",
+"re": "^anchorage"
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "Sygnum",
+"summary": "Institutional validators offered by Swiss digital-asset bank Sygnum.",
+"re": "^sygnum"
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "Bitcoin Suisse",
+"summary": "Swiss crypto financial services firm offering custodial staking.",
+"re": "^bitcoin suisse"
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "Fidelity (FCAT)",
+"summary": "Validator run by FCAT, Fidelity's applied research unit.",
+"re": "^fidelity"
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "BitGo",
+"summary": "Registers bitgo.com as its website. Details unconfirmed.",
+"re": "^go by jupiter"
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "FalconX",
+"summary": "Custody validator of institutional prime broker FalconX.",
+"re": "^falconx"
+},
+{
+"cat": "institution",
+"sub": "Listed treasury company",
+"org": "SOL Strategies",
+"summary": "Canadian listed Solana-focused company. Acquired Orangefin, Cogent and Laine and runs several nodes; issues STKESOL.",
+"re": "sol strategies"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "stakefish",
+"summary": "Multi-chain staking provider.",
+"re": "^stakefish"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Stakin (The Tie)",
+"summary": "Institutional staking provider owned by data firm The Tie.",
+"re": "^stakin by"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Blockdaemon",
+"summary": "Major institutional node and staking infrastructure provider.",
+"re": "^blockdaemon"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Meria",
+"summary": "French institutional staking provider.",
+"re": "^meria"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Allnodes",
+"summary": "Non-custodial node hosting and staking provider.",
+"re": "^allnodes"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Chainflow",
+"summary": "Long-running independent staking provider with a decentralization focus.",
+"re": "^chainflow"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Forbole",
+"summary": "Hong Kong-founded multi-chain staking provider.",
+"re": "^forbole"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "HashKey Cloud",
+"summary": "Staking infrastructure of Hong Kong's HashKey Group.",
+"re": "^hashkey"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "DSRV",
+"summary": "South Korean blockchain infrastructure company.",
+"re": "^dsrv"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Nodit (Lambda256)",
+"summary": "Validator of Nodit, the Web3 platform of South Korea's Lambda256.",
+"re": "^nodit"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Validation Cloud",
+"summary": "Institutional node and staking platform.",
+"re": "^validation cloud"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "GlobalStake",
+"summary": "Institutional bare-metal staking provider.",
+"re": "^globalstake"
+},
+{
+"cat": "institution",
+"sub": "Asset manager / investor",
+"org": "RockawayX",
+"summary": "Infrastructure arm of investment firm RockawayX, an early Solana backer.",
+"re": "^rockawayx"
+},
+{
+"cat": "institution",
+"sub": "Asset manager / investor",
+"org": "ParaFi",
+"summary": "Validator run by the technology arm of investment firm ParaFi.",
+"re": "^parafi"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Stakely",
+"summary": "Spain-based multi-chain staking provider.",
+"re": "^stakely"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "micobo",
+"summary": "Validator of German tokenization platform micobo, operated by Blocksize.",
+"re": "^micobo"
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Next Finance Tech",
+"summary": "Japanese staking provider, part of a Nasdaq-listed group.",
+"re": "^next finance tech",
+"jp": true
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Dawn Labs",
+"summary": "Japanese institutional validator. SOC 2 Type II examined, 0% commission, direct delegation from Fireblocks and Utila.",
+"re": "^dawn labs",
+"jp": true
+},
+{
+"cat": "institution",
+"sub": "Listed treasury company",
+"org": "WIZE",
+"summary": "Validator of WIZE, a listed Japanese Solana treasury company.",
+"re": "^wize",
+"jp": true
+},
+{
+"cat": "institution",
+"sub": "Listed treasury company",
+"org": "Allied Architects",
+"summary": "Validator of Allied Architects, a listed Japanese company.",
+"re": "^allied validator",
+"jp": true
+},
+{
+"cat": "institution",
+"sub": "Staking provider",
+"org": "Omakase (Kudasai)",
+"summary": "Japanese validator firm Omakase (Kudasai).",
+"re": "^omakase",
+"jp": true
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "Tane",
+"summary": "Crypto-native investment and operating firm with offices in Dubai, New York and Tokyo.",
+"re": "^tane$",
+"jp": true
+},
+{
+"cat": "institution",
+"sub": "Bank / custodian",
+"org": "NTT DOCOMO GLOBAL",
+"summary": "Validator run by the Web3 business of NTT DOCOMO GLOBAL.",
+"re": "^ntt docomo",
+"jp": true
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Helius",
+"summary": "Solana-only RPC and developer platform. The largest validator by stake; issues hSOL.",
+"re": "^helius"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Jupiter",
+"summary": "Solana's largest DEX aggregator. Receives JupSOL stake.",
+"re": "^jupiter"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Drift",
+"summary": "Perpetuals DEX. Receives dSOL stake.",
+"re": "^drift"
+},
+{
+"cat": "project",
+"sub": "Core dev / client",
+"org": "Jito",
+"summary": "Nodes run by Jito, provider of MEV infrastructure and JitoSOL.",
+"re": "^jito\\d|^jitosol prime"
+},
+{
+"cat": "project",
+"sub": "Core dev / client",
+"org": "Firedancer (Jump)",
+"summary": "Test validator of the Firedancer development team at Jump.",
+"re": "^firedancer development",
+"dev": true
+},
+{
+"cat": "project",
+"sub": "Core dev / client",
+"org": "Anza",
+"summary": "Anza, developer of the Agave client.",
+"re": "^anza",
+"dev": true
+},
+{
+"cat": "project",
+"sub": "Core dev / client",
+"org": "Temporal",
+"summary": "Solana-focused R&D firm working on block building, including Harmonic.",
+"re": "^temporal"
+},
+{
+"cat": "project",
+"sub": "Core dev / client",
+"org": "Rakurai",
+"summary": "Developer of a high-TPS scheduler. Issues raiSOL.",
+"re": "^rakurai"
+},
+{
+"cat": "project",
+"sub": "Core dev / client",
+"org": "Raiku",
+"summary": "Developer of execution infrastructure such as blockspace reservation.",
+"re": "^raiku"
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "Blueshift",
+"summary": "Solana dev shop and on-chain learning platform.",
+"re": "^blueshift",
+"dev": true
+},
+{
+"cat": "project",
+"sub": "Security / research",
+"org": "OtterSec",
+"summary": "Security audit firm with Solana roots.",
+"re": "^ottersec"
+},
+{
+"cat": "institution",
+"sub": "Security / research",
+"org": "Certora",
+"summary": "Security firm known for formal verification.",
+"re": "^certora"
+},
+{
+"cat": "project",
+"sub": "Security / research",
+"org": "Asymmetric Research",
+"summary": "Security research firm.",
+"re": "^asymmetric research"
+},
+{
+"cat": "project",
+"sub": "Security / research",
+"org": "Neodyme",
+"summary": "German security audit firm.",
+"re": "^neodyme"
+},
+{
+"cat": "project",
+"sub": "Security / research",
+"org": "Sec3",
+"summary": "Security audit and research firm.",
+"re": "^sec3"
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Alchemy",
+"summary": "Major Web3 developer platform.",
+"re": "^alchemy"
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Quicknode",
+"summary": "Major RPC and developer platform.",
+"re": "^quicknode"
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Syndica",
+"summary": "RPC provider. Develops Sig, a client written in Zig.",
+"re": "^syndica",
+"dev": true
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "bloXroute",
+"summary": "Transaction distribution network.",
+"re": "^bloxroute"
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Latitude.sh",
+"summary": "Bare-metal cloud provider that hosts many validators.",
+"re": "^latitude"
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Edgevana",
+"summary": "Validator hosting provider with its own LST.",
+"re": "^edgevana"
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Decentra",
+"summary": "Crypto infrastructure provider.",
+"re": "^decentra$"
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "ERPC (ELSOUL LABO)",
+"summary": "RPC and edge infrastructure ERPC, built by a team with Japanese roots.",
+"re": "^erpc",
+"jp": true
+},
+{
+"cat": "project",
+"sub": "Infrastructure / RPC",
+"org": "Hello Moon",
+"summary": "Solana data and infrastructure company.",
+"re": "^hello moon"
+},
+{
+"cat": "project",
+"sub": "Data / analytics",
+"org": "Nansen",
+"summary": "On-chain analytics firm Nansen. Stakers earn points.",
+"re": "^nansen"
+},
+{
+"cat": "project",
+"sub": "Data / analytics",
+"org": "Ghost",
+"summary": "Indexer Ghost, operator of sandwiched.me.",
+"re": "^ghost$",
+"dev": true
+},
+{
+"cat": "project",
+"sub": "Data / analytics",
+"org": "Vybe",
+"summary": "Solana data and analytics platform.",
+"re": "^vybe"
+},
+{
+"cat": "project",
+"sub": "Data / analytics",
+"org": "Trillium",
+"summary": "Independent team publishing a validator rewards data API.",
+"re": "^trillium",
+"dev": true
+},
+{
+"cat": "project",
+"sub": "Wallet",
+"org": "Solflare",
+"summary": "Validator of Solflare, the longest-running Solana wallet.",
+"re": "^solflare"
+},
+{
+"cat": "project",
+"sub": "Wallet",
+"org": "Phantom",
+"summary": "Validator of the Phantom wallet. Receives PSOL stake.",
+"re": "^phantom"
+},
+{
+"cat": "institution",
+"sub": "Exchange",
+"org": "Backpack",
+"summary": "Exchange and wallet Backpack. Receives bpSOL stake.",
+"re": "^backpack"
+},
+{
+"cat": "project",
+"sub": "Wallet",
+"org": "NuFi",
+"summary": "Multi-chain wallet NuFi.",
+"re": "^nufi"
+},
+{
+"cat": "project",
+"sub": "Wallet",
+"org": "Unruggable",
+"summary": "Solana-native hardware wallet.",
+"re": "^unruggable"
+},
+{
+"cat": "project",
+"sub": "Wallet",
+"org": "Salmon Wallet",
+"summary": "Open-source wallet.",
+"re": "^salmon wallet"
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "Solana Mobile",
+"summary": "Solana Mobile, maker of the Seeker phone.",
+"re": "^solana mobile"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Raydium",
+"summary": "AMM Raydium.",
+"re": "^raydium"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Orca",
+"summary": "AMM Orca.",
+"re": "^orca$"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Save (Solend)",
+"summary": "Lending protocol Save, formerly Solend.",
+"re": "^solend"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Hylo",
+"summary": "Stablecoin protocol Hylo. Receives hyloSOL stake.",
+"re": "^hylo"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "DFlow",
+"summary": "Order-flow and trading infrastructure DFlow.",
+"re": "^dflow"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Project 0 (mrgn)",
+"summary": "Project 0, the DeFi prime broker from mrgn.",
+"re": "^project 0"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Squads",
+"summary": "Multisig and smart-account provider Squads.",
+"re": "^squads"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Step Finance",
+"summary": "Validator launched by portfolio tracker Step Finance.",
+"re": "^step finance"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "GooseFX",
+"summary": "DEX GooseFX.",
+"re": "^goosefx"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Lifinity",
+"summary": "Oracle-based DEX Lifinity.",
+"re": "^lifinity"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Adrastea",
+"summary": "Solana-native DeFi protocol.",
+"re": "^adrastea"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Solayer",
+"summary": "Restaking protocol Solayer.",
+"re": "^solayer"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Hubra",
+"summary": "Staking app Hubra.",
+"re": "^hubra"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Starke Finance",
+"summary": "Digital-asset fund manager Starke Finance.",
+"re": "^starke"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "BULK",
+"summary": "Exchange BULK.",
+"re": "^bulk$"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "LI.FI",
+"summary": "Cross-chain liquidity API.",
+"re": "^li\\.fi"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "KAST",
+"summary": "Stablecoin payments app KAST.",
+"re": "^kast$"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Cloak",
+"summary": "Privacy infrastructure on Solana.",
+"re": "^cloak$"
+},
+{
+"cat": "project",
+"sub": "DeFi / trading",
+"org": "Range",
+"summary": "On-chain risk and compliance platform.",
+"re": "^range$"
+},
+{
+"cat": "project",
+"sub": "LST / stake pool",
+"org": "Sanctum",
+"summary": "Validator for Sanctum's LST platform, per its registered website.",
+"web": "sanctum\\.so"
+},
+{
+"cat": "project",
+"sub": "LST / stake pool",
+"org": "SolBlaze",
+"summary": "SolBlaze, operator of BlazeStake (bSOL).",
+"re": "^solblaze"
+},
+{
+"cat": "project",
+"sub": "LST / stake pool",
+"org": "JagPool",
+"summary": "Validator behind JagPool.",
+"re": "^jaguar"
+},
+{
+"cat": "project",
+"sub": "LST / stake pool",
+"org": "Phase Labs",
+"summary": "Operator of the Phase Delegation Pool.",
+"re": "^phase$"
+},
+{
+"cat": "project",
+"sub": "LST / stake pool",
+"org": "The Vault",
+"summary": "Research and test node of The Vault (vSOL).",
+"re": "^the vault research"
+},
+{
+"cat": "project",
+"sub": "LST / stake pool",
+"org": "Stronghold",
+"summary": "Operator of the Stronghold LST.",
+"re": "^stronghold"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Shinobi Systems",
+"summary": "Long-running independent operator. Runs the Shinobi Performance Pool and stakeview.app.",
+"re": "^shinobi systems"
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "BONK",
+"summary": "Validator of the BONK DAO. Receives bonkSOL stake.",
+"re": "^bonk$",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Magic Eden",
+"summary": "NFT marketplace Magic Eden.",
+"re": "^magic eden"
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Mad Lads",
+"summary": "Mad Lads community validator.",
+"re": "^mad lads",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "MonkeDAO",
+"summary": "MonkeDAO validator.",
+"re": "^monkedao",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Famous Fox Federation",
+"summary": "NFT community Famous Fox Federation.",
+"re": "^famous foxes",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Pesky Penguins",
+"summary": "NFT community Pesky Penguins.",
+"re": "^pesky penguins",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Pudgy Penguins",
+"summary": "PENGU validator of Pudgy Penguins.",
+"re": "^pengu validator",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Saga DAO",
+"summary": "DAO of Saga phone holders.",
+"re": "^saga dao",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Michigan Blockchain",
+"summary": "Run by University of Michigan students.",
+"re": "^michigan blockchain",
+"com": true
+},
+{
+"cat": "project",
+"sub": "Community / NFT",
+"org": "Nova Consortium",
+"summary": "Consortium aiming to advance academic research.",
+"re": "^nova consortium",
+"com": true
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "Xandeum",
+"summary": "Team behind the Xandeum storage layer.",
+"re": "^xandeum"
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "Windfall",
+"summary": "Gaming-linked LST Windfall.",
+"re": "^windfall"
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "Daiko",
+"summary": "Trading assistant app Daiko, built by a team with Japanese roots.",
+"re": "^daiko",
+"jp": true
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "LimeChain",
+"summary": "Blockchain development company.",
+"re": "^limechain"
+},
+{
+"cat": "project",
+"sub": "App / other",
+"org": "Exo Technologies",
+"summary": "Solana R&D company. Revenue funds open-source research.",
+"re": "^exo tech",
+"dev": true
+},
+{
+"cat": "independent",
+"sub": "Independent (core contributor)",
+"org": "Block Parliament",
+"summary": "Run by a core contributor to Agave.",
+"re": "^block parliament",
+"dev": true
+},
+{
+"cat": "independent",
+"sub": "Independent (core contributor)",
+"org": "Cavey Cool",
+"summary": "Run by a Solana open-source developer. Proceeds fund research.",
+"re": "^cavey cool",
+"dev": true
+},
+{
+"cat": "independent",
+"sub": "Independent (core contributor)",
+"org": "Tinydancer",
+"summary": "Team of two Solana core engineers.",
+"re": "^tinydancer",
+"dev": true
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Iggyz",
+"summary": "Small validator run by a core developer.",
+"re": "^iggyz"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Overclock",
+"summary": "Independent team focused on performance and decentralization.",
+"re": "^overclock"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Solana Compass",
+"summary": "Independent operator since 2021. Runs a staking information site.",
+"re": "^solana compass"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Pumpkin's Pool",
+"summary": "Independent operator supporting animal welfare causes.",
+"re": "^pumpkin"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Hanabi Staking",
+"summary": "Independent operator since 2022. Publishes sandwich monitoring data at hanabi.so.",
+"re": "^hanabi"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "CryptoVik",
+"summary": "Independent operator since 2021 and author of StakeMap, the stake distribution dataset.",
+"re": "^cryptovik",
+"dev": true
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Lantern",
+"summary": "Independent operator on bare metal in Singapore and Frankfurt.",
+"re": "^lantern"
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Solana Japan Validator",
+"summary": "Individually run Japanese validator. Issues camaoSOL.",
+"re": "^solana japan",
+"jp": true
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Theta",
+"summary": "Independent Japanese validator (theta-sol.jp).",
+"re": "^theta$",
+"jp": true
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Solplanet",
+"summary": "Run by Solplanet Inc. of Japan.",
+"re": "^solplanet",
+"jp": true
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "hokuto validator",
+"summary": "Independent Japanese validator.",
+"re": "^hokuto",
+"jp": true
+},
+{
+"cat": "independent",
+"sub": "Independent",
+"org": "Suzuko Stake",
+"summary": "Independent validator with a Japanese name.",
+"re": "^suzuko",
+"jp": true
+}
+],
+"operators": {
+"_doc": "Operator grouping uses only self-declared validator-info. exclude = name regexes that must never be grouped automatically.",
+"exclude": [
+"^go by jupiter"
+]
+}
+}
