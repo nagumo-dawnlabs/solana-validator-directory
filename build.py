@@ -565,7 +565,7 @@ def archived_snapshots(cur_epoch: int, refresh: bool) -> dict:
 
 
 def detect_changes(snaps: dict, live: dict, cur_epoch: int, group_names: dict) -> list:
-    """Events between consecutive epochs: who joined or left, fee and client changes, large stake moves, Foundation delegations."""
+    """Events between consecutive epochs: who joined or left, fee and client changes, delinquency, Foundation delegations."""
     series = [(ep, snaps[ep]) for ep in sorted(snaps) if ep >= cur_epoch - CHANGE_EPOCHS] + [(cur_epoch, live)]
     events = []
 
@@ -603,13 +603,6 @@ def detect_changes(snaps: dict, live: dict, cur_epoch: int, group_names: dict) -
                     add(ep, "fnd_end", vote, c, f"{label} ended: {a:,.0f} SOL removed", -a)
                 elif g == "SF_INCENTIVE" and abs(b - a) >= 10_000:
                     add(ep, "fnd_change", vote, c, f"{label} {a:,.0f} -> {b:,.0f} SOL", b - a)
-            d = c["active"] - p["active"]
-            if abs(d) >= 100_000 or (abs(d) >= 20_000 and p["active"] > 0 and abs(d) / p["active"] >= 0.25):
-                gd = {g: c["groups"].get(g, 0) - p["groups"].get(g, 0) for g in set(c["groups"]) | set(p["groups"])}
-                top = max(gd.items(), key=lambda kv: abs(kv[1]), default=(None, 0))
-                src = "" if not top[0] or abs(top[1]) < abs(d) * 0.3 else \
-                    f" (mostly {'unclassified / direct stake' if top[0] == 'OTHER' else group_names.get(top[0], top[0])}: {top[1]:+,.0f})"
-                add(ep, "stake_up" if d > 0 else "stake_down", vote, c, f"Stake {d:+,.0f} SOL{src}", d)
         for vote, p in prev.items():
             if vote not in cur and p["active"] >= 1000:
                 add(ep, "leave", vote, p, f"Left the active set (had {p['active']:,.0f} SOL)", -p["active"])

@@ -14,7 +14,7 @@ Rebuilt once a day by GitHub Actions from public data.
 - **Performance**: skip rate, vote success, uptime, slot time, sandwich rate, delegator APY
 - **SFDP and readiness**: SFDP status and bonus epochs, stake excluding Foundation delegations, required-version compliance, VAT eligibility
 - **Governance**: on-chain SGP votes cast by each validator
-- **Changes**: what changed epoch to epoch over the last six epochs: validators joining and leaving, fee and client changes, delinquency, large stake moves, Foundation delegations starting and ending
+- **Changes**: what changed epoch to epoch over the last six epochs: validators joining and leaving, fee and client changes, delinquency, Foundation delegations starting and ending
 - **SFDP view**: how dependent each participant is on Foundation stake, by onboarding cohort, and whether stake from other sources is growing
 - **Economics**: an estimate of which validators cover their costs, today and without Foundation stake, with adjustable assumptions
 - **Governance summary**: turnout and choices by operator type

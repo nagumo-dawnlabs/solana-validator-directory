@@ -442,7 +442,7 @@ function sourcesView() {
 }
 
 const EV = {join: ["Joined", "ok"], leave: ["Left", "bad"], commission: ["Commission", "warn"], mev: ["MEV fee", "warn"], client: ["Client", "neutral"], downgrade: ["Downgrade", "bad"],
-  delinquent: ["Delinquent", "bad"], rename: ["Renamed", "neutral"], fnd_start: ["Foundation +", "ok"], fnd_end: ["Foundation −", "bad"], fnd_change: ["Foundation", "warn"], stake_up: ["Stake up", "ok"], stake_down: ["Stake down", "bad"]};
+  delinquent: ["Delinquent", "bad"], rename: ["Renamed", "neutral"], fnd_start: ["Foundation +", "ok"], fnd_end: ["Foundation −", "bad"], fnd_change: ["Foundation", "warn"]};
 let evOff = new Set(["client", "rename"]);
 function changesView() {
   const C = D.changes || [], cnt = {}; C.forEach(e => cnt[e.t] = (cnt[e.t] || 0) + 1);
@@ -545,7 +545,7 @@ function methodView() {
     <li><b>Halt-risk checklist</b>: for each dimension, the largest single holder's share of stake. At risk = above one-third, the level at which its failure alone would stop the network from finalizing. Close = above 25%.</li>
     <li><b>SGP votes</b>: votes cast by the validator itself in the on-chain governance program (SGP-0001 to SGP-0003, voting epochs 1021 to 1024). Delegator overrides are not counted. Earlier SIMD signalling votes used a different mechanism and are not included. Validators that started after the vote show as no vote.</li>
     <li><b>VAT eligible / BLS key</b>: Alpenglow readiness as reported by Marinade's validator API.</li>
-    <li><b>Changes</b>: differences between consecutive epochs in StakeMap's archived snapshots, for the last six epochs. Validators joining or leaving the active set are listed from 1,000 SOL. A stake move is listed when it is at least 100,000 SOL, or at least 20,000 SOL and a quarter of the validator's stake. Client and rename events are hidden by default because they are frequent.</li>
+    <li><b>Changes</b>: differences between consecutive epochs in StakeMap's archived snapshots, for the last six epochs. Validators joining or leaving the active set are listed from 1,000 SOL. Stake changes are in the validator table (Epoch change and 7d change), not here. Client and rename events are hidden by default because they are frequent.</li>
     <li><b>Foundation share and ex-Foundation stake</b>: Foundation share is SFDP plus Incentive Stake as a share of active stake. Ex-Foundation stake is everything else. The ~90 day change compares it with the snapshot 84 epochs earlier.</li>
     <li><b>Economics</b>: an estimate, not accounting. Revenue per epoch is the validator's commission on inflation rewards, its share of MEV and the block rewards it keeps, averaged over the last five completed epochs (Trillium) and annualised. Costs are the measured vote cost and a single assumed infrastructure cost that you can change. Revenue without Foundation stake scales revenue by the share of stake that is not from the Foundation. Client-specific payments and off-chain income are not included.</li>
     <li><b>Governance summary</b>: turnout and choices by operator type among validators that were already active when voting closed.</li>
