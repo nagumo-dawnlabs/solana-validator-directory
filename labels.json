@@ -12,6 +12,15 @@
 },
 {
 "cat": "project",
+"sub": "App / other",
+"org": "Vortex",
+"key": [
+"vxvo76XgSgrEtT6iZ5LWc8zHTbe8Myn2nTo8p9yFiDD"
+],
+"summary": "Validator of Vortex (vx.tools), a validator tooling project."
+},
+{
+"cat": "project",
 "sub": "Data / analytics",
 "org": "Solana Beach",
 "re": "^solana beach",
