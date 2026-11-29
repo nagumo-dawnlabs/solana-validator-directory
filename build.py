@@ -577,13 +577,19 @@ def detect_changes(snaps: dict, live: dict, cur_epoch: int, group_names: dict) -
     def add(ep, typ, vote, rec, detail, amount=None):
         events.append({"e": ep, "t": typ, "v": vote, "n": rec["name"], "d": detail, "s": round(rec["active"]), **({"a": round(amount)} if amount is not None else {})})
 
-    for (pe, prev), (ep, cur) in zip(series, series[1:]):
+    # StakeMap occasionally omits non-voting (delinquent) validators from a snapshot, so a validator can vanish for one
+    # epoch and come back. Joins and departures therefore count only when they hold across the whole window,
+    # and delinquent validators are left out of both (their delinquency is reported as its own event).
+    seen = [set(snap) for _, snap in series]
+    for idx, ((pe, prev), (ep, cur)) in enumerate(zip(series, series[1:])):
         if ep - pe != 1:
             continue
+        seen_before = set().union(*seen[:idx + 1])
+        seen_after = set().union(*seen[idx + 1:])
         for vote, c in cur.items():
             p = prev.get(vote)
             if p is None:
-                if c["active"] >= 1000:
+                if c["active"] >= 1000 and vote not in seen_before and not c["delinquent"]:
                     add(ep, "join", vote, c, f"Entered the active set with {c['active']:,.0f} SOL")
                 continue
             if c["has_meta"] and p["has_meta"]:
@@ -603,13 +609,14 @@ def detect_changes(snaps: dict, live: dict, cur_epoch: int, group_names: dict) -
             for g, label in (("SFDP_STAKE", "SFDP delegation"), ("SF_INCENTIVE", "Foundation Incentive Stake")):
                 a, b = p["groups"].get(g, 0), c["groups"].get(g, 0)
                 if a < 1 <= b:
-                    add(ep, "fnd_start", vote, c, f"{label} started: {b:,.0f} SOL", b)
+                    if g == "SF_INCENTIVE":  # new SFDP delegations are routine; only discretionary Incentive Stake is reported
+                        add(ep, "fnd_start", vote, c, f"{label} started: {b:,.0f} SOL", b)
                 elif b < 1 <= a:
                     add(ep, "fnd_end", vote, c, f"{label} ended: {a:,.0f} SOL removed", -a)
                 elif g == "SF_INCENTIVE" and abs(b - a) >= 10_000:
                     add(ep, "fnd_change", vote, c, f"{label} {a:,.0f} -> {b:,.0f} SOL", b - a)
         for vote, p in prev.items():
-            if vote not in cur and p["active"] >= 1000:
+            if vote not in cur and p["active"] >= 1000 and vote not in seen_after and not p["delinquent"]:
                 add(ep, "leave", vote, p, f"Left the active set (had {p['active']:,.0f} SOL)", -p["active"])
     events.sort(key=lambda x: (-x["e"], -abs(x.get("a", 0)), x["t"]))
     return events
