@@ -629,7 +629,7 @@ function openSheet(vote) {
     ${mt("Activating", short(r.activating))}${mt("Deactivating", short(r.deactivating))}${mt("Delegators / accounts", `${fmt(r.delegators)} / ${fmt(r.accounts)}`)}
   </div></section>
   <section><h3>Foundation stake</h3><dl class="kv">
-    <dt>SFDP status</dt><dd>${sfdpTag(r.sfdp)}${r.sfdp_epoch ? ` <span class="muted">onboarded epoch ${r.sfdp_epoch}</span>` : ""}</dd>
+    <dt>SFDP status</dt><dd>${r.sfdp ? `<a href="https://solana.org/sfdp-validators/${r.identity}" target="_blank" rel="noopener" title="Open this validator's SFDP page at solana.org">${sfdpTag(r.sfdp)} <span style="font-size:11.5px">SFDP page ↗</span></a>` : sfdpTag(r.sfdp)}${r.sfdp_epoch ? ` <span class="muted">onboarded epoch ${r.sfdp_epoch}</span>` : ""}</dd>
     <dt>SFDP stake</dt><dd class="num">${r.sfdp_stake ? `${fmt(r.sfdp_stake)} SOL (${pct(r.sfdp_stake / tot * 100)})` : "None"}</dd>
     <dt>SF Incentive Stake</dt><dd class="num">${r.sf_grant ? `${fmt(r.sf_grant)} SOL (${pct(r.sf_grant / tot * 100)})` : "None"}</dd>
     <dt>Stake ex-Foundation</dt><dd class="num">${fmt(r.stake - r.sfdp_stake - r.sf_grant)} SOL (${pct((r.stake - r.sfdp_stake - r.sf_grant) / tot * 100)})</dd>
@@ -661,6 +661,7 @@ function openSheet(vote) {
     <a href="https://solanabeach.io/validator/${r.vote}" target="_blank" rel="noopener">Solana Beach</a>
     <a href="https://www.jito.network/stakenet/steward/${r.vote}" target="_blank" rel="noopener">Jito StakeNet</a>
     <a href="https://solscan.io/account/${r.vote}" target="_blank" rel="noopener">Solscan</a>
+    ${r.sfdp ? `<a href="https://solana.org/sfdp-validators/${r.identity}" target="_blank" rel="noopener">SFDP status</a>` : ""}
   </div></section>`;
   $("#sheet").hidden = false; $("#scrim").hidden = false; $("#sheet").scrollTop = 0; $("#close").focus();
 }
