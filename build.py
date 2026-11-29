@@ -62,10 +62,10 @@ HIDE_GROUPS = {"OTHER", "MINOR_POOL"}
 FOUNDATION_GROUPS = {"SFDP_STAKE", "SF_INCENTIVE"}
 
 
-def fetch(url: str, refresh: bool = False, binary: bool = False, timeout: int = 180):
+def fetch(url: str, refresh: bool = False, binary: bool = False, timeout: int = 180, immutable: bool = False):
     CACHE.mkdir(parents=True, exist_ok=True)
     p = CACHE / hashlib.sha1(url.encode()).hexdigest()
-    if not refresh and p.exists() and time.time() - p.stat().st_mtime < TTL:
+    if p.exists() and (immutable or (not refresh and time.time() - p.stat().st_mtime < TTL)):
         b = p.read_bytes()
     else:
         try:
@@ -518,6 +518,140 @@ def assign_operators(recs: list, labels: dict) -> None:
             r.pop("op"); r.pop("op_basis", None)
 
 
+# --- History: archived StakeMap snapshots (one per epoch, immutable) -----------------------
+STAKEMAP_MANIFEST = "https://data.stakemap.info/v1/mainnet-beta/manifest.json"
+CHANGE_EPOCHS = 6                 # how many past epochs the change feed covers
+GROWTH_OFFSETS = {"d30": 28, "d90": 84}   # epochs back, roughly 30 and 90 days at ~26 h per epoch
+FND = ("SFDP_STAKE", "SF_INCENTIVE")
+
+
+def compact_snapshot(snap: dict) -> dict:
+    """{vote: {name, active, groups, commission, mev_bps, version, client, delinquent}} from one StakeMap snapshot."""
+    out = {}
+    for v in snap["validators"]:
+        meta = v.get("meta") or {}
+        jito = meta.get("jito") or {}
+        g = {a["name"]: a["active_lamports"] / 1e9 for a in v["aggregations"]["by_group"] if a["active_lamports"] >= 1e9}
+        out[v["info"]["vote_pubkey"]] = {
+            "name": clean_name(v["info"].get("name") or ""), "active": v["totals"]["total_active_lamports"] / 1e9, "groups": g,
+            "commission": meta.get("commission"), "mev_bps": jito.get("mev_commission_bps"), "version": meta.get("version"),
+            "client": meta.get("client"), "delinquent": meta.get("delinquent"), "has_meta": bool(meta)}
+    return out
+
+
+def archived_snapshots(cur_epoch: int, refresh: bool) -> dict:
+    """{epoch: compact snapshot} for the epochs the change feed and the growth columns need."""
+    try:
+        manifest = json.loads(fetch(STAKEMAP_MANIFEST, refresh, timeout=60))
+    except Exception as e:
+        if STRICT: raise
+        print(f"warn: stakemap manifest: {e}", file=sys.stderr)
+        return {}
+    urls = {}
+    for u in manifest.get("historic_data_urls", []):
+        m = re.search(r"/mainnet-beta/(\d+)/", u)
+        if m:
+            urls[int(m.group(1))] = u
+    want = set(range(cur_epoch - CHANGE_EPOCHS, cur_epoch)) | {cur_epoch - o for o in GROWTH_OFFSETS.values()}
+    out = {}
+    for ep in sorted(want):
+        if ep not in urls:
+            continue
+        try:
+            out[ep] = compact_snapshot(json.loads(fetch(urls[ep], refresh, timeout=180, immutable=True)))
+        except Exception as e:
+            print(f"warn: archived snapshot {ep}: {e}", file=sys.stderr)
+    return out
+
+
+def detect_changes(snaps: dict, live: dict, cur_epoch: int, group_names: dict) -> list:
+    """Events between consecutive epochs: who joined or left, fee and client changes, large stake moves, Foundation delegations."""
+    series = [(ep, snaps[ep]) for ep in sorted(snaps) if ep >= cur_epoch - CHANGE_EPOCHS] + [(cur_epoch, live)]
+    events = []
+
+    def add(ep, typ, vote, rec, detail, amount=None):
+        events.append({"e": ep, "t": typ, "v": vote, "n": rec["name"], "d": detail, "s": round(rec["active"]), **({"a": round(amount)} if amount is not None else {})})
+
+    for (pe, prev), (ep, cur) in zip(series, series[1:]):
+        if ep - pe != 1:
+            continue
+        for vote, c in cur.items():
+            p = prev.get(vote)
+            if p is None:
+                if c["active"] >= 1000:
+                    add(ep, "join", vote, c, f"Entered the active set with {c['active']:,.0f} SOL")
+                continue
+            if c["has_meta"] and p["has_meta"]:
+                if c["commission"] is not None and p["commission"] is not None and c["commission"] != p["commission"]:
+                    add(ep, "commission", vote, c, f"Inflation commission {p['commission']:g}% -> {c['commission']:g}%")
+                if c["mev_bps"] is not None and p["mev_bps"] is not None and c["mev_bps"] != p["mev_bps"]:
+                    add(ep, "mev", vote, c, f"MEV commission {p['mev_bps'] / 100:g}% -> {c['mev_bps'] / 100:g}%")
+                if c["client"] and p["client"] and c["client"] != p["client"]:
+                    add(ep, "client", vote, c, f"Client {CLIENT_LABEL.get(p['client'], p['client'])} -> {CLIENT_LABEL.get(c['client'], c['client'])}")
+                elif vtuple(c["version"] or "") and vtuple(p["version"] or "") and version_family(c["version"]) == version_family(p["version"]) \
+                        and vtuple(c["version"]) < vtuple(p["version"]):
+                    add(ep, "downgrade", vote, c, f"Version {p['version']} -> {c['version']}")
+                if c["delinquent"] and not p["delinquent"]:
+                    add(ep, "delinquent", vote, c, "Became delinquent")
+            if c["name"] and p["name"] and c["name"] != p["name"]:
+                add(ep, "rename", vote, c, f"Renamed from \"{p['name']}\"")
+            for g, label in (("SFDP_STAKE", "SFDP delegation"), ("SF_INCENTIVE", "Foundation Incentive Stake")):
+                a, b = p["groups"].get(g, 0), c["groups"].get(g, 0)
+                if a < 1 <= b:
+                    add(ep, "fnd_start", vote, c, f"{label} started: {b:,.0f} SOL", b)
+                elif b < 1 <= a:
+                    add(ep, "fnd_end", vote, c, f"{label} ended: {a:,.0f} SOL removed", -a)
+                elif g == "SF_INCENTIVE" and abs(b - a) >= 10_000:
+                    add(ep, "fnd_change", vote, c, f"{label} {a:,.0f} -> {b:,.0f} SOL", b - a)
+            d = c["active"] - p["active"]
+            if abs(d) >= 100_000 or (abs(d) >= 20_000 and p["active"] > 0 and abs(d) / p["active"] >= 0.25):
+                gd = {g: c["groups"].get(g, 0) - p["groups"].get(g, 0) for g in set(c["groups"]) | set(p["groups"])}
+                top = max(gd.items(), key=lambda kv: abs(kv[1]), default=(None, 0))
+                src = "" if not top[0] or abs(top[1]) < abs(d) * 0.3 else \
+                    f" (mostly {'unclassified / direct stake' if top[0] == 'OTHER' else group_names.get(top[0], top[0])}: {top[1]:+,.0f})"
+                add(ep, "stake_up" if d > 0 else "stake_down", vote, c, f"Stake {d:+,.0f} SOL{src}", d)
+        for vote, p in prev.items():
+            if vote not in cur and p["active"] >= 1000:
+                add(ep, "leave", vote, p, f"Left the active set (had {p['active']:,.0f} SOL)", -p["active"])
+    events.sort(key=lambda x: (-x["e"], -abs(x.get("a", 0)), x["t"]))
+    return events
+
+
+# --- Economics: what a validator earns per epoch (Trillium, averaged over recent epochs) ---
+ECON_EPOCHS = 5
+
+
+def revenue_per_epoch(perf_epoch: int, refresh: bool):
+    """({vote: [commission on inflation, MEV to validator, block rewards kept, vote cost]} in SOL per epoch, epochs used)."""
+    acc, used = {}, []
+    for ep in range(perf_epoch - ECON_EPOCHS + 1, perf_epoch + 1):
+        try:
+            rows = json.loads(fetch(f"https://api.trillium.so/validator_rewards/{ep}", refresh, timeout=180, immutable=True))
+        except Exception as e:
+            print(f"warn: trillium rewards {ep}: {e}", file=sys.stderr)
+            continue
+        used.append(ep)
+        for r in rows:
+            a = acc.setdefault(r["vote_account_pubkey"], [0.0, 0.0, 0.0, 0.0, 0])
+            a[0] += num(r.get("validator_inflation_reward")) or 0
+            a[1] += num(r.get("mev_to_validator")) or 0
+            a[2] += max(0.0, (num(r.get("rewards")) or 0) - (num(r.get("delegator_priority_fees")) or 0))
+            a[3] += num(r.get("vote_cost")) or 0
+            a[4] += 1
+    return {k: [round(x / a[4], 4) for x in a[:4]] for k, a in acc.items() if a[4]}, used
+
+
+def sol_price() -> float | None:
+    for url, pick in (("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd", lambda d: d["solana"]["usd"]),
+                      ("https://lite-api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112",
+                       lambda d: d["So11111111111111111111111111111111111111112"]["usdPrice"])):
+        try:
+            return round(float(pick(json.loads(fetch(url, True, timeout=30)))), 2)
+        except Exception as e:
+            print(f"warn: SOL price ({url.split('/')[2]}): {e}", file=sys.stderr)
+    return None
+
+
 def build(refresh: bool) -> dict:
     sm = json.loads(fetch(SRC["stakemap"], refresh))
     try:
@@ -557,6 +691,19 @@ def build(refresh: bool) -> dict:
     cur_epoch = sm["metadata"]["epoch"]
     req_now, req_next = reqs.get(cur_epoch), reqs.get(cur_epoch + 1)
     proposals, gov_votes = governance()
+    snaps = archived_snapshots(cur_epoch, refresh)
+    live = compact_snapshot(sm)
+    perf_epoch = next((v.get("epoch") for v in tr.values()), None)
+    revenue, econ_epochs = revenue_per_epoch(perf_epoch, refresh) if perf_epoch else ({}, [])
+    try:
+        epd = json.loads(fetch("https://api.trillium.so/epoch_data/", refresh, timeout=60))
+        epochs_per_year = num(epd[0].get("epochs_per_year"), 1)
+    except Exception as e:
+        print(f"warn: epoch data: {e}", file=sys.stderr); epochs_per_year = None
+
+    def exf_at(vote, key):
+        old = snaps.get(cur_epoch - GROWTH_OFFSETS[key], {}).get(vote)
+        return None if old is None else round(old["active"] - sum(old["groups"].get(g, 0) for g in FND), 1)
 
     # registry: group -> display name, category, logo
     groups = {}
@@ -605,6 +752,8 @@ def build(refresh: bool) -> dict:
             "accounts": v["totals"]["total_stake_accounts"],
             "d7": sol(m.get("stake_delta_7d")), "d30": sol(m.get("stake_delta_30d")), "delegators": m.get("unique_delegators"),
             "src": src, "other": round(other, 1),
+            "exf_d30": exf_at(vote, "d30"), "exf_d90": exf_at(vote, "d90"),
+            "rev": revenue.get(vote),
             "sfdp_stake": src.get("SFDP_STAKE", 0), "sf_grant": src.get("SF_INCENTIVE", 0),
             "self": round(sum(src.get(k, 0) for k in OWN_GROUPS), 1),
             "sfdp": f.get("state") or t.get("sfdp_state") or "",
@@ -682,11 +831,14 @@ def build(refresh: bool) -> dict:
             "required": {k: (req_now or {}).get(k) for k in ("agave_min_version", "firedancer_full_min_version", "firedancer_min_version")} if req_now else None,
             "required_next": {k: (req_next or {}).get(k) for k in ("agave_min_version", "firedancer_full_min_version", "firedancer_min_version")} if req_next else None,
             "proposals": proposals,
+            "epochs_per_year": epochs_per_year, "sol_usd": sol_price(), "econ_epochs": econ_epochs,
+            "change_epochs": sorted({e for e in snaps if e >= cur_epoch - CHANGE_EPOCHS} | {cur_epoch}),
+            "growth_epochs": {k: cur_epoch - o for k, o in GROWTH_OFFSETS.items() if cur_epoch - o in snaps},
             "icon_cols": ICON_COLS, "icon_rows": sprite[1] if sprite else 0,
             "pool_cols": POOL_COLS, "pool_rows": pool_sprite[1] if pool_sprite else 0,
         },
         "_sprite": sprite[0] if sprite else None, "_pool_sprite": pool_sprite[0] if pool_sprite else None,
-        "groups": gout, "validators": recs,
+        "groups": gout, "changes": detect_changes(snaps, live, cur_epoch, {k: g["name"] for k, g in groups.items()}), "validators": recs,
     }
 
 

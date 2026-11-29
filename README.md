@@ -14,6 +14,10 @@ Rebuilt once a day by GitHub Actions from public data.
 - **Performance**: skip rate, vote success, uptime, slot time, sandwich rate, delegator APY
 - **SFDP and readiness**: SFDP status and bonus epochs, stake excluding Foundation delegations, required-version compliance, VAT eligibility
 - **Governance**: on-chain SGP votes cast by each validator
+- **Changes**: what changed epoch to epoch over the last six epochs: validators joining and leaving, fee and client changes, delinquency, large stake moves, Foundation delegations starting and ending
+- **SFDP view**: how dependent each participant is on Foundation stake, by onboarding cohort, and whether stake from other sources is growing
+- **Economics**: an estimate of which validators cover their costs, today and without Foundation stake, with adjustable assumptions
+- **Governance summary**: turnout and choices by operator type
 - **Operator groups**: validators that declare the same operator
 - **Halt-risk checklist**: the largest single holder of stake by data center, provider, network, metro area, country, client and version
 - **Contact details** published in validator-info
@@ -24,8 +28,8 @@ Rebuilt once a day by GitHub Actions from public data.
 
 | Source | Used for |
 |---|---|
-| [StakeMap by CryptoVik](https://stakemap.info/) (CC BY 4.0) | Validator set, stake, stake sources, fees, client, age |
-| [Trillium](https://trillium.so/) (CC BY 4.0) | Data center, slot time, APY, skip rate |
+| [StakeMap by CryptoVik](https://stakemap.info/) (CC BY 4.0) | Validator set, stake, stake sources, fees, client, age; archived per-epoch snapshots for changes and growth |
+| [Trillium](https://trillium.so/) (CC BY 4.0) | Data center, slot time, APY, skip rate, validator revenue per epoch |
 | [Stakewiz](https://stakewiz.com/) | Vote success, uptime |
 | [JPool](https://jpool.one/) | Trailing APY |
 | [Marinade validators API](https://marinade.finance/) | Stake change, delegators, incidents, commission rugs, VAT eligibility |
@@ -53,4 +57,5 @@ Corrections are welcome: open an issue or a pull request against `labels.json`.
 
 - Sources are captured at different times. Stake is from the current epoch, performance is one epoch behind, and sandwich rates end at the last epoch of the latest published CSV. The page states each.
 - Summaries are written from public information and have not been confirmed with each operator.
+- The economics view is an estimate from on-chain revenue and one assumed infrastructure cost. It ignores off-chain income and client-specific payments.
 - Contact details are only what operators publish on-chain, which is little.

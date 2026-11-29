@@ -92,6 +92,14 @@ td.wrapcell{white-space:normal;min-width:240px;max-width:420px}
 .tag.sm{background:rgba(255,255,255,.1);color:var(--fg)}
 .c-warn{color:var(--warn)} .c-bad{color:var(--bad)} .c-good{color:var(--good)}
 .loc span{display:block}.loc small{display:block;color:var(--muted);font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+input[type=number]{background:rgba(255,255,255,.05);border:1px solid var(--line-strong);border-radius:5px;padding:6px 9px;height:32px;font-family:var(--font-mono)}
+.ev{display:grid;grid-template-columns:128px minmax(0,1.1fr) minmax(0,2fr) 96px;gap:12px;align-items:baseline;padding:7px 12px;border-top:1px solid var(--line);cursor:pointer}
+.ev:hover{background:rgba(255,255,255,.05)} .ev b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evbox{background:var(--surface);border:1px solid var(--line);border-radius:6px;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);overflow:hidden}
+.evbox h2{padding:10px 12px;font-size:13px} .evbox h2 span{color:var(--muted);font-family:var(--font-mono);font-weight:400;font-size:12px;margin-left:8px}
+.hist{display:grid;grid-template-columns:86px minmax(0,1fr) 150px;gap:10px;align-items:center;font-size:12px;margin-top:6px}
+.hist .b{height:8px;background:var(--sunken);border-radius:2px} .hist .b i{display:block;height:100%;background:var(--accent);opacity:.7;border-radius:2px}
+@media (max-width:760px){.ev{grid-template-columns:1fr;gap:2px}}
 .gv{display:inline-flex;gap:3px}.gv i{font-style:normal;font-family:var(--font-mono);font-size:10.5px;font-weight:600;width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--faint)}
 .gv i.for{background:var(--good-soft);color:var(--good)}.gv i.against{background:var(--bad-soft);color:var(--bad)}.gv i.abstain,.gv i.split{background:var(--warn-soft);color:var(--warn)}
 .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 28px;margin-top:10px}
@@ -145,6 +153,10 @@ td.wrapcell{white-space:normal;min-width:240px;max-width:420px}
 
   <nav class="tabs" aria-label="Views">
     <a href="#validators" data-view="validators">Validators</a>
+    <a href="#changes" data-view="changes">Changes</a>
+    <a href="#sfdp" data-view="sfdp">SFDP</a>
+    <a href="#economics" data-view="economics">Economics</a>
+    <a href="#governance" data-view="governance">Governance</a>
     <a href="#operators" data-view="operators">Operators</a>
     <a href="#sources" data-view="sources">Stake sources</a>
     <a href="#method" data-view="method">Sources &amp; definitions</a>
@@ -176,6 +188,8 @@ td.wrapcell{white-space:normal;min-width:240px;max-width:420px}
         <option value="c100">Commission 100%</option>
         <option value="delinq">Delinquent</option>
         <option value="dz">On DoubleZero</option>
+        <option value="dep80">Foundation share ≥ 80%</option>
+        <option value="onesrc">≥ 50% from one stake source</option>
         <option value="verbad">Below required version</option>
         <option value="vernext">Below next epoch's required version</option>
         <option value="novote">No governance vote cast</option>
@@ -200,6 +214,39 @@ td.wrapcell{white-space:normal;min-width:240px;max-width:420px}
 
   <div id="view-sources" class="view" hidden>
     <div class="tablebox"><table id="srctbl" style="min-width:760px"><thead></thead><tbody></tbody></table></div>
+  </div>
+
+  <div id="view-changes" class="view" hidden>
+    <div class="filters" id="chgchips"></div>
+    <div id="chglist" class="view"></div>
+  </div>
+
+  <div id="view-sfdp" class="view" hidden>
+    <div class="kpis" id="sfdpkpis"></div>
+    <div class="mix" id="sfdpmix"></div>
+    <h2>By onboarding cohort</h2>
+    <div class="tablebox"><table id="cohtbl" style="min-width:820px"><thead></thead><tbody></tbody></table></div>
+    <h2>Most dependent on Foundation stake</h2>
+    <div class="tablebox"><table id="deptbl" style="min-width:900px"><thead></thead><tbody></tbody></table></div>
+  </div>
+
+  <div id="view-economics" class="view" hidden>
+    <div class="filters">
+      <label class="muted" for="e-infra">Infrastructure cost, USD / month</label>
+      <input type="number" id="e-infra" value="2500" min="0" step="100" style="width:110px">
+      <label class="muted" for="e-sol">SOL price, USD</label>
+      <input type="number" id="e-sol" min="0" step="1" style="width:100px">
+      <span class="faint" id="e-note"></span>
+    </div>
+    <div class="kpis" id="econkpis"></div>
+    <h2>By operator type</h2>
+    <div class="tablebox"><table id="econtype" style="min-width:820px"><thead></thead><tbody></tbody></table></div>
+    <h2>SFDP participants that would run at a loss without Foundation stake</h2>
+    <div class="tablebox"><table id="econtbl" style="min-width:980px"><thead></thead><tbody></tbody></table></div>
+  </div>
+
+  <div id="view-governance" class="view" hidden>
+    <div id="govbody" class="view"></div>
   </div>
 
   <div id="view-operators" class="view" hidden>
@@ -291,6 +338,7 @@ const COL = {
   tg: ["tg", "Telegram / Discord", 0, r => [contactLine(r, "tg") && "tg: " + contactLine(r, "tg"), contactLine(r, "discord") && "dc: " + contactLine(r, "discord")].filter(Boolean).join(" · ") || `<span class="faint">–</span>`, r => (r.contact || {}).tg || (r.contact || {}).discord || "~"],
   kb: ["keybase", "Keybase / GitHub", 0, r => [contactLine(r, "keybase"), contactLine(r, "github") && "gh: " + contactLine(r, "github")].filter(Boolean).join(" · ") || `<span class="faint">–</span>`, r => (r.contact || {}).keybase || (r.contact || {}).github || "~"],
 };
+const topSrc = r => { const e = Object.entries(r.src).filter(([k]) => !OWN.has(k)).sort((a, b) => b[1] - a[1])[0]; return e && r.stake ? e : null; };
 const gvCell = r => { const P = D.meta.proposals || []; if (!P.length) return `<span class="faint">–</span>`;
   return `<span class="gv">${P.map(p => { const c = (r.gov || {})[p.id]; return `<i class="${c || ""}" title="${esc(p.id)} ${esc(p.title)}: ${c ? c : "no vote"}">${c ? ({for: "F", against: "N", abstain: "A", split: "S"})[c] : "·"}</i>`; }).join("")}</span>`; };
 const verCell = r => r.ver_ok === false ? `<span class="tag bad" title="Below this epoch's required version">Below required</span>` : r.ver_next_ok === false ? `<span class="tag warn" title="Meets this epoch's requirement but not next epoch's">Below next</span>` : r.ver_ok ? `<span class="tag ok">OK</span>` : `<span class="faint">–</span>`;
@@ -301,18 +349,21 @@ Object.assign(COL, {
   ver: ["ver_ok", "Version", 0, r => `<span class="num">${esc(r.version || "–")}</span> ${verCell(r)}`, r => (r.ver_ok === false ? 0 : r.ver_next_ok === false ? 1 : r.ver_ok ? 2 : 3), "Client version against the SFDP required versions for this epoch and the next"],
   vat: ["vat", "VAT eligible", 0, r => yn(r.vat), r => r.vat == null ? -1 : +r.vat, "Eligible for the Alpenglow validator admission ticket, per Marinade's validator API"],
   gov: ["gov", "SGP votes", 0, gvCell, r => Object.keys(r.gov || {}).length, "On-chain governance votes cast by the validator: F = for, N = against, A = abstain, S = split, · = no vote"],
+  fshare: ["fshare", "Foundation share", 1, r => { const f = r.sfdp_stake + r.sf_grant; return f >= 1 ? `<span class="${f / r.stake >= .8 ? "c-bad" : f / r.stake >= .5 ? "c-warn" : ""}">${pct(f / r.stake * 100, 0)}</span>` : `<span class="faint">–</span>`; }, r => r.stake ? (r.sfdp_stake + r.sf_grant) / r.stake : 0, "Share of active stake that comes from the Foundation (SFDP + Incentive Stake)"],
+  exd90: ["exd90", "Ex-Fnd change ~90d", 1, r => { if (r.exf_d90 == null) return `<span class="faint">–</span>`; const x = r.stake - r.sfdp_stake - r.sf_grant - r.exf_d90; return `<span class="${x < 0 ? "c-bad" : x > 0 ? "c-good" : ""}">${x > 0 ? "+" : ""}${short(Math.round(x))}</span>`; }, r => r.exf_d90 == null ? -Infinity : r.stake - r.sfdp_stake - r.sf_grant - r.exf_d90, "Change in stake excluding Foundation delegations over about 90 days"],
+  top: ["top", "Largest source", 0, r => { const s = topSrc(r); return s ? `${poolLogo(s[0], "", "")} <span class="${s[1] / r.stake >= .5 ? "c-warn" : ""}">${pct(s[1] / r.stake * 100, 0)}</span> <span class="faint">${esc((G[s[0]] || {name: s[0]}).name.slice(0, 22))}</span>` : `<span class="faint">–</span>`; }, r => { const s = topSrc(r); return s ? s[1] / r.stake : 0; }, "Largest registered stake source and its share of this validator's stake"],
   op: ["op", "Operator group", 0, r => r.op ? `${esc(r.op)} <span class="faint num">×${OPN[r.op] || ""}</span>` : `<span class="faint">–</span>`, r => (r.op || "~").toLowerCase(), "Validators that declare the same operator in validator-info"],
 });
 const PRESET = {
   overview: ["Overview", ["rank", "name", "stake", "dep", "d7", "comm", "mev", "client", "loc", "sfdp", "grant", "logos"]],
   perf: ["Performance", ["rank", "name", "stake", "skip", "vote", "up", "slot", "sand", "apy", "inc", "age"]],
-  sources: ["Stake sources", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "pools", "self", "other", "deleg", "logos"]],
-  fnd: ["SFDP & governance", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "exf", "bonus", "ver", "vat", "gov"]],
+  sources: ["Stake sources", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "pools", "top", "self", "other", "deleg", "logos"]],
+  fnd: ["SFDP & governance", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "fshare", "exf", "exd90", "bonus", "ver", "vat", "gov"]],
   contact: ["Operator & contact", ["rank", "name", "op", "summary", "web", "x", "mail", "tg", "kb"]],
 };
 const wrapCols = new Set(["summary"]);
 
-const FLAG = {verbad: r => r.ver_ok === false, vernext: r => r.ver_next_ok === false, novote: r => !Object.keys(r.gov || {}).length, novat: r => r.vat === false, multi: r => !!r.op, grant: r => r.sf_grant > 0, nofnd: r => !r.sfdp_stake && !r.sf_grant, superminority: r => r.superminority, slotlag: r => r.slot_lag, sand: r => (r.sand30 ?? 0) >= 3, c100: r => r.commission === 100, delinq: r => r.delinquent, dz: r => r.dz};
+const FLAG = {dep80: r => r.stake > 0 && (r.sfdp_stake + r.sf_grant) / r.stake >= .8, onesrc: r => { const s = topSrc(r); return !!s && s[1] / r.stake >= .5; }, verbad: r => r.ver_ok === false, vernext: r => r.ver_next_ok === false, novote: r => !Object.keys(r.gov || {}).length, novat: r => r.vat === false, multi: r => !!r.op, grant: r => r.sf_grant > 0, nofnd: r => !r.sfdp_stake && !r.sf_grant, superminority: r => r.superminority, slotlag: r => r.slot_lag, sand: r => (r.sand30 ?? 0) >= 3, c100: r => r.commission === 100, delinq: r => r.delinquent, dz: r => r.dz};
 function rows() {
   const q = state.q.trim().toLowerCase();
   let out = V.filter(r =>
@@ -390,6 +441,75 @@ function sourcesView() {
     return `<tr data-g="${g.k}" tabindex="0"><td><span class="vname">${poolLogo(g.k)}<b>${esc(g.name)}</b></span></td><td class="muted">${esc(SRCCAT[g.cat] || g.cat)}</td><td class="n">${fmt(g.total)}</td><td class="n">${pct(g.total / D.meta.total_stake * 100, 2)}</td><td class="n">${fmt(g.n)}</td><td class="muted" style="white-space:normal;min-width:260px">${top.map(r => `${esc(dispName(r))} <span class="num faint">${short(r.src[g.k])}</span>`).join(" · ")}</td></tr>`; }).join("");
 }
 
+const EV = {join: ["Joined", "ok"], leave: ["Left", "bad"], commission: ["Commission", "warn"], mev: ["MEV fee", "warn"], client: ["Client", "neutral"], downgrade: ["Downgrade", "bad"],
+  delinquent: ["Delinquent", "bad"], rename: ["Renamed", "neutral"], fnd_start: ["Foundation +", "ok"], fnd_end: ["Foundation −", "bad"], fnd_change: ["Foundation", "warn"], stake_up: ["Stake up", "ok"], stake_down: ["Stake down", "bad"]};
+let evOff = new Set(["client", "rename"]);
+function changesView() {
+  const C = D.changes || [], cnt = {}; C.forEach(e => cnt[e.t] = (cnt[e.t] || 0) + 1);
+  $("#chgchips").innerHTML = Object.keys(EV).filter(k => cnt[k]).map(k => `<button class="chip" type="button" data-e="${k}" aria-pressed="${!evOff.has(k)}">${EV[k][0]} <span class="num">${cnt[k]}</span></button>`).join("") || `<span class="muted">No history available for this build.</span>`;
+  const eps = [...new Set(C.map(e => e.e))].sort((a, b) => b - a);
+  $("#chglist").innerHTML = eps.map(ep => { const rows = C.filter(e => e.e === ep && !evOff.has(e.t)); if (!rows.length) return "";
+    return `<div class="evbox"><h2>Epoch ${ep}${ep === D.meta.epoch ? " (current)" : ""}<span>${rows.length} changes vs epoch ${ep - 1}</span></h2>${rows.map(e => `<div class="ev" data-v="${e.v}" tabindex="0"><span><span class="tag ${EV[e.t][1]}">${EV[e.t][0]}</span></span><b>${esc(e.n || e.v.slice(0, 5) + "…" + e.v.slice(-5))}</b><span class="muted">${esc(e.d)}</span><span class="num muted" style="text-align:right">${short(e.s)} SOL</span></div>`).join("")}</div>`; }).join("");
+}
+const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const fshare = r => r.stake ? (r.sfdp_stake + r.sf_grant) / r.stake : 0;
+const exf = r => r.stake - r.sfdp_stake - r.sf_grant;
+function sfdpView() {
+  const P = V.filter(r => r.sfdp_stake >= 1), m = D.meta, k = (l, v, s) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const tot = P.reduce((s, r) => s + r.sfdp_stake, 0), g90 = P.filter(r => r.exf_d90 != null), grow = g90.reduce((s, r) => s + exf(r) - r.exf_d90, 0);
+  $("#sfdpkpis").innerHTML =
+    k("Receiving SFDP stake", P.length, `${short(tot)} SOL delegated`) +
+    k("Median Foundation share", pct(median(P.map(fshare)) * 100, 0), "of each participant's stake") +
+    k("Share ≥ 80%", P.filter(r => fshare(r) >= .8).length, "would lose most of their stake without it") +
+    k("Share ≤ 20%", P.filter(r => fshare(r) <= .2).length, "largely self-sustaining") +
+    k("Ex-Foundation stake, ~90d", (grow >= 0 ? "+" : "") + short(Math.round(grow)) + " SOL", `${g90.filter(r => exf(r) > r.exf_d90).length} of ${g90.length} participants grew it${m.growth_epochs && m.growth_epochs.d90 ? " since epoch " + m.growth_epochs.d90 : ""}`) +
+    k("≥ 50% from one source", V.filter(r => FLAG.onesrc(r)).length, "validators relying on a single registered source");
+  const B = [[0, .2], [.2, .4], [.4, .6], [.6, .8], [.8, 1.01]], mx = Math.max(...B.map(([a, b]) => P.filter(r => fshare(r) >= a && fshare(r) < b).length), 1);
+  const srcCount = {}; V.forEach(r => { const s = topSrc(r); if (s && s[1] / r.stake >= .5) srcCount[s[0]] = (srcCount[s[0]] || 0) + 1; });
+  const srcTop = Object.entries(srcCount).sort((a, b) => b[1] - a[1]).slice(0, 6), mx2 = Math.max(...srcTop.map(x => x[1]), 1);
+  $("#sfdpmix").innerHTML = `<div class="mixbox"><h2>Foundation share of stake, SFDP participants</h2>${B.map(([a, b]) => { const g = P.filter(r => fshare(r) >= a && fshare(r) < b); return `<div class="hist"><span class="num">${a * 100}–${Math.min(100, b * 100)}%</span><span class="b"><i style="width:${g.length / mx * 100}%"></i></span><span class="num muted">${g.length} · ${short(g.reduce((s, r) => s + r.sfdp_stake, 0))} SOL</span></div>`; }).join("")}</div>
+  <div class="mixbox"><h2>Sources that supply over half of a validator's stake</h2>${srcTop.map(([g, n]) => `<div class="hist"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc((G[g] || {name: g}).name)}">${esc((G[g] || {name: g}).name.replace(/ \(.*/, "").slice(0, 13))}</span><span class="b"><i style="width:${n / mx2 * 100}%"></i></span><span class="num muted">${n} validators</span></div>`).join("")}</div>`;
+  const step = 100, co = {}; P.forEach(r => { if (r.sfdp_epoch == null) return; const b = Math.floor(r.sfdp_epoch / step) * step; (co[b] = co[b] || []).push(r); });
+  $("#cohtbl thead").innerHTML = `<tr><th>Onboarded (epoch)</th><th class="n">Validators</th><th class="n">SFDP stake</th><th class="n">Median Foundation share</th><th class="n">Below 50% share</th><th class="n">Median ex-Foundation stake</th><th class="n">Ex-Foundation change ~90d</th></tr>`;
+  $("#cohtbl tbody").innerHTML = Object.keys(co).map(Number).sort((a, b) => a - b).map(b => { const g = co[b], h = g.filter(r => r.exf_d90 != null);
+    return `<tr style="cursor:default"><td class="num">${b}–${b + step - 1}</td><td class="n">${g.length}</td><td class="n">${short(g.reduce((s, r) => s + r.sfdp_stake, 0))}</td><td class="n">${pct(median(g.map(fshare)) * 100, 0)}</td><td class="n">${pct(g.filter(r => fshare(r) < .5).length / g.length * 100, 0)}</td><td class="n">${short(Math.round(median(g.map(exf))))}</td><td class="n">${h.length ? ((x => (x >= 0 ? "+" : "") + short(Math.round(x)))(h.reduce((s, r) => s + exf(r) - r.exf_d90, 0))) : "–"}</td></tr>`; }).join("");
+  const dep = [...P].sort((a, b) => fshare(b) - fshare(a) || b.sfdp_stake - a.sfdp_stake).slice(0, 40);
+  $("#deptbl thead").innerHTML = `<tr><th>Validator</th><th class="n">Stake</th><th class="n">SFDP stake</th><th class="n">Foundation share</th><th class="n">Ex-Foundation stake</th><th class="n">Change ~90d</th><th class="n">Onboarded</th><th class="n">SFDP bonus epochs</th></tr>`;
+  $("#deptbl tbody").innerHTML = dep.map(r => `<tr data-v="${r.vote}" tabindex="0"><td>${nameCell(r)}</td><td class="n">${fmt(r.stake)}</td><td class="n">${fmt(r.sfdp_stake)}</td><td class="n">${COL.fshare[3](r)}</td><td class="n">${short(Math.round(exf(r)))}</td><td class="n">${COL.exd90[3](r)}</td><td class="n">${r.sfdp_epoch ?? "–"}</td><td class="n">${r.sfdp_bonus == null ? "–" : pct(r.sfdp_bonus, 0)}</td></tr>`).join("");
+}
+function economicsView() {
+  const m = D.meta, infra = +$("#e-infra").value || 0, px = +$("#e-sol").value || 0, epy = m.epochs_per_year || 340;
+  const E = V.filter(r => r.rev && r.stake > 0).map(r => { const gross = (r.rev[0] + r.rev[1] + r.rev[2]) * epy * px, vc = r.rev[3] * epy * px, fix = infra * 12;
+    return {r, gross, vc, net: gross - vc - fix, netx: gross * (exf(r) / r.stake) - vc - fix}; });
+  const usd = x => (x < 0 ? "−$" : "$") + (Math.abs(x) >= 1e6 ? (Math.abs(x) / 1e6).toFixed(2) + "M" : Math.abs(x) >= 1e3 ? (Math.abs(x) / 1e3).toFixed(0) + "k" : Math.abs(x).toFixed(0));
+  const k = (l, v, s) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const loss = E.filter(e => e.net < 0), sf = E.filter(e => e.r.sfdp_stake >= 1), lossx = sf.filter(e => e.netx < 0), flip = sf.filter(e => e.net >= 0 && e.netx < 0);
+  $("#e-note").textContent = `Revenue is the average of epochs ${(m.econ_epochs || []).join(", ")}, annualised at ${epy} epochs per year.`;
+  $("#econkpis").innerHTML =
+    k("Estimated at a loss today", loss.length, `of ${E.length} validators · ${pct(loss.reduce((s, e) => s + e.r.stake, 0) / m.total_stake * 100)} of stake`) +
+    k("SFDP participants at a loss today", sf.filter(e => e.net < 0).length, `of ${sf.length} receiving SFDP stake`) +
+    k("At a loss without Foundation stake", lossx.length, `${flip.length} are profitable only because of it`) +
+    k("Median net, all validators", usd(median(E.map(e => e.net)) || 0), "per year, after vote and infrastructure cost") +
+    k("Median net, SFDP participants", usd(median(sf.map(e => e.net)) || 0), `${usd(median(sf.map(e => e.netx)) || 0)} without Foundation stake`) +
+    k("Vote cost", usd((median(E.map(e => e.vc)) || 0)), "median per validator per year");
+  $("#econtype thead").innerHTML = `<tr><th>Type</th><th class="n">Validators</th><th class="n">At a loss today</th><th class="n">Receiving SFDP</th><th class="n">At a loss without Foundation stake</th><th class="n">Median net / year</th></tr>`;
+  $("#econtype tbody").innerHTML = Object.keys(CAT).map(c => { const g = E.filter(e => e.r.cat === c), s = g.filter(e => e.r.sfdp_stake >= 1); return g.length ? `<tr style="cursor:default"><td><span class="tag ${CAT[c][1]}">${CAT[c][0]}</span></td><td class="n">${g.length}</td><td class="n">${g.filter(e => e.net < 0).length}</td><td class="n">${s.length}</td><td class="n">${s.filter(e => e.netx < 0).length}</td><td class="n">${usd(median(g.map(e => e.net)) || 0)}</td></tr>` : ""; }).join("");
+  $("#econtbl thead").innerHTML = `<tr><th>Validator</th><th class="n">Stake</th><th class="n">Foundation share</th><th class="n">Revenue / year</th><th class="n">Vote cost</th><th class="n">Net today</th><th class="n">Net without Foundation stake</th></tr>`;
+  $("#econtbl tbody").innerHTML = [...lossx].sort((a, b) => b.r.sfdp_stake - a.r.sfdp_stake).slice(0, 60).map(e => `<tr data-v="${e.r.vote}" tabindex="0"><td>${nameCell(e.r)}</td><td class="n">${fmt(e.r.stake)}</td><td class="n">${COL.fshare[3](e.r)}</td><td class="n">${usd(e.gross)}</td><td class="n">${usd(e.vc)}</td><td class="n"><span class="${e.net < 0 ? "c-bad" : ""}">${usd(e.net)}</span></td><td class="n"><span class="c-bad">${usd(e.netx)}</span></td></tr>`).join("") || `<tr><td colspan="7" class="muted" style="cursor:default">None under these assumptions.</td></tr>`;
+}
+function governanceView() {
+  const P = D.meta.proposals || [], cur = D.meta.epoch;
+  if (!P.length) { $("#govbody").innerHTML = `<p class="muted">Governance votes were not available for this build.</p>`; return; }
+  $("#govbody").innerHTML = P.map(p => { const elig = V.filter(r => r.age != null && r.age >= cur - p.end_epoch), tot = p.for + p.against + p.abstain;
+    const row = (label, g) => { const c = {for: 0, against: 0, abstain: 0, split: 0}; g.forEach(r => { const x = (r.gov || {})[p.id]; if (x) c[x]++; }); const voted = c.for + c.against + c.abstain + c.split, st = g.reduce((s, r) => s + r.stake, 0), vst = g.filter(r => (r.gov || {})[p.id]).reduce((s, r) => s + r.stake, 0);
+      return g.length ? `<tr style="cursor:default"><td>${label}</td><td class="n">${g.length}</td><td class="n">${pct(voted / g.length * 100, 0)}</td><td class="n">${pct(st ? vst / st * 100 : 0, 0)}</td><td class="n c-good">${c.for}</td><td class="n c-bad">${c.against}</td><td class="n c-warn">${c.abstain}</td><td class="n">${c.split}</td><td class="n muted">${g.length - voted}</td></tr>` : ""; };
+    return `<div class="mixbox"><h2>${esc(p.id)} · ${esc(p.title)}</h2><div class="faint" style="font-size:11.5px">Voting epochs ${p.start_epoch}–${p.end_epoch}${p.open ? " · open" : ""} · on-chain tally ${short(tot)} SOL: for ${pct(tot ? p.for / tot * 100 : 0)}, against ${pct(tot ? p.against / tot * 100 : 0)}, abstain ${pct(tot ? p.abstain / tot * 100 : 0)}</div>
+      <div class="bar"><i style="width:${tot ? p.for / tot * 100 : 0}%;background:var(--good)"></i><i style="width:${tot ? p.against / tot * 100 : 0}%;background:var(--bad)"></i><i style="width:${tot ? p.abstain / tot * 100 : 0}%;background:var(--warn)"></i></div>
+      <div class="tablebox" style="background:none;border:0;backdrop-filter:none"><table style="min-width:760px"><thead><tr><th>Group</th><th class="n">Eligible validators</th><th class="n">Voted</th><th class="n">Voted, by today's stake</th><th class="n">For</th><th class="n">Against</th><th class="n">Abstain</th><th class="n">Split</th><th class="n">No vote</th></tr></thead><tbody>
+      ${row("<b>All validators</b>", elig)}${Object.keys(CAT).map(c => row(`<span class="tag ${CAT[c][1]}">${CAT[c][0]}</span>`, elig.filter(r => r.cat === c))).join("")}${row("SFDP Approved", elig.filter(r => r.sfdp === "Approved"))}${row("Not in SFDP", elig.filter(r => r.sfdp !== "Approved"))}${row("Superminority", elig.filter(r => r.superminority))}
+      </tbody></table></div></div>`; }).join("") + `<p class="faint" style="font-size:11.5px;margin:0">Eligible = validators already active when voting closed. Counts are the validator's own vote; delegator overrides are excluded. Stake-weighted turnout uses today's stake, not the stake at the time of the vote.</p>`;
+}
+
 function operatorsView() {
   const build = (key, sel, basisCol) => { const g = {}; V.forEach(r => { const k = r[key]; if (!k) return; (g[k] = g[k] || []).push(r); });
     const rowsO = Object.entries(g).filter(([, a]) => a.length >= (basisCol ? 2 : 1)).map(([k, a]) => ({k, a, st: a.reduce((s, r) => s + r.stake, 0)})).sort((a, b) => b.st - a.st);
@@ -425,6 +545,10 @@ function methodView() {
     <li><b>Halt-risk checklist</b>: for each dimension, the largest single holder's share of stake. At risk = above one-third, the level at which its failure alone would stop the network from finalizing. Close = above 25%.</li>
     <li><b>SGP votes</b>: votes cast by the validator itself in the on-chain governance program (SGP-0001 to SGP-0003, voting epochs 1021 to 1024). Delegator overrides are not counted. Earlier SIMD signalling votes used a different mechanism and are not included. Validators that started after the vote show as no vote.</li>
     <li><b>VAT eligible / BLS key</b>: Alpenglow readiness as reported by Marinade's validator API.</li>
+    <li><b>Changes</b>: differences between consecutive epochs in StakeMap's archived snapshots, for the last six epochs. Validators joining or leaving the active set are listed from 1,000 SOL. A stake move is listed when it is at least 100,000 SOL, or at least 20,000 SOL and a quarter of the validator's stake. Client and rename events are hidden by default because they are frequent.</li>
+    <li><b>Foundation share and ex-Foundation stake</b>: Foundation share is SFDP plus Incentive Stake as a share of active stake. Ex-Foundation stake is everything else. The ~90 day change compares it with the snapshot 84 epochs earlier.</li>
+    <li><b>Economics</b>: an estimate, not accounting. Revenue per epoch is the validator's commission on inflation rewards, its share of MEV and the block rewards it keeps, averaged over the last five completed epochs (Trillium) and annualised. Costs are the measured vote cost and a single assumed infrastructure cost that you can change. Revenue without Foundation stake scales revenue by the share of stake that is not from the Foundation. Client-specific payments and off-chain income are not included.</li>
+    <li><b>Governance summary</b>: turnout and choices by operator type among validators that were already active when voting closed.</li>
     <li><b>Superminority (SM)</b>: the largest validators that together hold one-third of stake.</li>
     <li><b>Fees</b>: the validator's cut of inflation rewards / MEV (Jito tips). Block-reward commission is omitted from the table because every validator currently keeps 100%; the detail panel shows it only where it differs.</li>
   </ul>
@@ -492,8 +616,8 @@ function openSheet(vote) {
 const closeSheet = () => { $("#sheet").hidden = true; $("#scrim").hidden = true; };
 
 function route() {
-  const v = ["validators", "operators", "sources", "method"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "validators";
-  ["validators", "operators", "sources", "method"].forEach(n => $("#view-" + n).hidden = n !== v);
+  const v = ["validators", "changes", "sfdp", "economics", "governance", "operators", "sources", "method"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "validators";
+  ["validators", "changes", "sfdp", "economics", "governance", "operators", "sources", "method"].forEach(n => $("#view-" + n).hidden = n !== v);
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
 }
 function tsv(all) {
@@ -519,7 +643,11 @@ function init(d) {
   opt("#f-prov", tally(r => r.provider).map(([k, n]) => [k, `${k} (${n})`]));
   $("#thr").value = String(state.thr);
   V.forEach(r => { if (r.op) OPN[r.op] = (OPN[r.op] || 0) + 1; });
-  summary(); sourcesView(); operatorsView(); methodView(); render(); route();
+  $("#e-sol").value = D.meta.sol_usd || "";
+  summary(); sourcesView(); operatorsView(); changesView(); sfdpView(); economicsView(); governanceView(); methodView(); render(); route();
+  $("#chgchips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; evOff.has(b.dataset.e) ? evOff.delete(b.dataset.e) : evOff.add(b.dataset.e); changesView(); });
+  ["#chglist", "#deptbl tbody", "#econtbl tbody"].forEach(s => $(s).addEventListener("click", e => { const el = e.target.closest("[data-v]"); if (el && !e.target.closest("a")) openSheet(el.dataset.v); }));
+  ["#e-infra", "#e-sol"].forEach(s => $(s).addEventListener("input", economicsView));
   const pick = (sel, key) => $(sel + " tbody").addEventListener("click", e => { const tr = e.target.closest("tr[data-o]"); if (!tr) return; $("#reset").click(); state[key] = tr.dataset.o; state.preset = "contact"; location.hash = "#validators"; render(); route(); });
   pick("#optbl", "op"); pick("#opmtbl", "opm");
 
