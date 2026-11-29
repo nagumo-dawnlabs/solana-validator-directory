@@ -379,14 +379,16 @@ def governance():
 
     Proposal account (Anchor): disc 8 | author 32 | title str | description str | creation_epoch start_epoch end_epoch
     proposer_stake_weight_bp cluster_support_lamports for against abstain (u64 x8) | voting bool | finalized bool | ...
-    Vote account (145 bytes): disc 8 | validator identity 32 | proposal 32 | for_bp against_bp abstain_bp ... (u64) | ...
-    Delegator overrides (VoteOverride accounts) are not counted.
+    Vote account (145 bytes): disc 8 | validator identity 32 | proposal 32 | for_bp against_bp abstain_bp
+    for_lamports against_lamports abstain_lamports stake override_lamports (u64) | timestamp i64 | bump.
+    Delegator overrides (VoteOverride accounts) are not counted; override_lamports is the stake delegators moved away.
+    Third value: {identity: {proposal id: [for_bp, against_bp, abstain_bp, stake SOL, overridden SOL, unix time]}}.
     """
     import struct
     url = rpc_url()
     if not url:
         print("warn: no RPC endpoint configured; skipping governance votes", file=sys.stderr)
-        return [], {}
+        return [], {}, {}
 
     def gpa(account_name: str):
         disc = hashlib.sha256(f"account:{account_name}".encode()).digest()[:8]
@@ -418,7 +420,7 @@ def governance():
             label = f"SGP-{int(m.group(1)):04d}" if m else next((v for k, v in SGP_TITLE_ALIASES.items() if k.lower() in title.lower()), title[:24])
             props[a["pubkey"]] = {"id": label, "title": re.sub(r"^SGP[-\s]?\d+:\s*", "", title), "start_epoch": start, "end_epoch": end,
                                   "open": voting and not finalized, "for": round(yes / 1e9), "against": round(no / 1e9), "abstain": round(abstain / 1e9)}
-        votes = {}
+        votes, detail = {}, {}
         for a in gpa("Vote"):
             b = base64.b64decode(a["account"]["data"][0])
             if len(b) < 144:
@@ -426,14 +428,17 @@ def governance():
             pr = props.get(b58(b[40:72]))
             if not pr:
                 continue
-            f, ag, ab = struct.unpack_from("<3Q", b, 72)
-            votes.setdefault(b58(b[8:40]), {})[pr["id"]] = "for" if f == 10000 else "against" if ag == 10000 else "abstain" if ab == 10000 else "split"
-        return sorted(props.values(), key=lambda x: x["id"]), votes
+            f, ag, ab, _fl, _al, _bl, stake, ovr = struct.unpack_from("<8Q", b, 72)
+            ts = struct.unpack_from("<q", b, 136)[0]
+            ident = b58(b[8:40])
+            votes.setdefault(ident, {})[pr["id"]] = "for" if f == 10000 else "against" if ag == 10000 else "abstain" if ab == 10000 else "split"
+            detail.setdefault(ident, {})[pr["id"]] = [f, ag, ab, round(stake / 1e9), round(ovr / 1e9), ts]
+        return sorted(props.values(), key=lambda x: x["id"]), votes, detail
     except Exception as e:
         if STRICT:
             raise
         print(f"warn: governance votes unavailable ({e})", file=sys.stderr)
-        return [], {}
+        return [], {}, {}
 
 
 # --- Operator grouping (self-declared public information only) ----------------------------
@@ -683,7 +688,7 @@ def build(refresh: bool) -> dict:
     reqs = required_versions(refresh)
     cur_epoch = sm["metadata"]["epoch"]
     req_now, req_next = reqs.get(cur_epoch), reqs.get(cur_epoch + 1)
-    proposals, gov_votes = governance()
+    proposals, gov_votes, gov_detail = governance()
     snaps = archived_snapshots(cur_epoch, refresh)
     live = compact_snapshot(sm)
     perf_epoch = next((v.get("epoch") for v in tr.values()), None)
@@ -756,7 +761,7 @@ def build(refresh: bool) -> dict:
             "testnet": f.get("testnetPubkey") or t.get("testnet_pubkey") or "",
             "ver_ok": version_ok(meta.get("version") or "", req_now), "ver_next_ok": version_ok(meta.get("version") or "", req_next),
             "vat": m.get("vat_eligible"), "vat_runway": num(m.get("vat_runway_epochs")), "bls": bool(m.get("bls_pubkey") or j.get("bls_pubkey") or t.get("bls_pubkey")),
-            "gov": gov_votes.get(ident, {}),
+            "gov": gov_votes.get(ident, {}), "govd": gov_detail.get(ident, {}),
             "op_m": (m.get("operator") if m.get("operator") and m.get("operator") != "Private operator" else ""),
             "commission": num(meta.get("commission")),
             "mev_bps": jito.get("mev_commission_bps") if jito.get("mev_commission_bps") is not None else num(t.get("mev_commission")),

@@ -557,6 +557,7 @@ function methodView() {
     <li><b>Operator groups</b>: validators are grouped only on what they declare themselves in validator-info: a name that states the operator (\"X by Y\"), or the same leading name together with the same website domain. Nothing is inferred from keys, funding or hosting. Marinade's registry attributes more nodes to operators, including unnamed ones; that attribution is shown separately and is not merged into the groups.</li>
     <li><b>Required version</b>: the minimum client versions the Foundation publishes for SFDP participants, for this epoch and the next. Development builds whose numbering cannot be compared are left unjudged.</li>
     <li><b>Halt-risk checklist</b>: for each dimension, the largest single holder's share of stake. At risk = above one-third, the level at which its failure alone would stop the network from finalizing. Close = above 25%.</li>
+    <li><b>Governance votes in the detail panel</b>: each proposal with the validator's choice, the split when it divided its vote, the stake it voted with, stake its delegators overrode, the date, and whether it voted with or against the outcome. Pass = for exceeds two-thirds of for plus against.</li>
     <li><b>SGP votes</b>: votes cast by the validator itself in the on-chain governance program (SGP-0001 to SGP-0003, voting epochs 1021 to 1024). Delegator overrides are not counted. Earlier SIMD signalling votes used a different mechanism and are not included. Validators that started after the vote show as no vote.</li>
     <li><b>VAT eligible / BLS key</b>: Alpenglow readiness as reported by Marinade's validator API.</li>
     <li><b>Changes</b>: differences between consecutive epochs in StakeMap's archived snapshots, for the last six epochs. Validators joining or leaving the active set are listed from 1,000 SOL. Stake changes are in the validator table (Epoch change and 7d change), not here. Client and rename events are hidden by default because they are frequent.</li>
@@ -569,6 +570,27 @@ function methodView() {
   </ul>
   <p class="muted">Source code, classification file and corrections: <a href="https://github.com/nagumo-dawnlabs/solana-validator-directory" target="_blank" rel="noopener">github.com/nagumo-dawnlabs/solana-validator-directory</a>. Updated daily.</p>
   <p class="muted">Generated ${esc(m.generated_utc.replace("T", " ").replace("Z", " UTC"))} · Data: StakeMap by CryptoVik, Trillium, Stakewiz, JPool, Marinade, Solana Foundation, Ghost.</p>`;
+}
+
+function govSection(r) {
+  const P = D.meta.proposals || [];
+  if (!P.length) return `<span class="muted">Governance votes were not available for this build.</span>`;
+  const eligible = p => r.age == null || r.age >= D.meta.epoch - p.end_epoch;
+  const n = P.filter(p => (r.gov || {})[p.id]).length, el = P.filter(eligible).length;
+  const date = ts => ts ? new Date(ts * 1000).toISOString().slice(0, 10) : "";
+  const rows = P.map(p => {
+    const c = (r.gov || {})[p.id], d = (r.govd || {})[p.id], tot = p.for + p.against + p.abstain;
+    const approval = p.for + p.against ? p.for / (p.for + p.against) * 100 : 0;
+    const result = `<div class="faint" style="font-size:11.5px">Network: for ${pct(tot ? p.for / tot * 100 : 0, 0)} · against ${pct(tot ? p.against / tot * 100 : 0, 0)} · abstain ${pct(tot ? p.abstain / tot * 100 : 0, 0)} · ${approval > 200 / 3 ? "passed" : "did not pass"}</div>`;
+    let vote;
+    if (c) {
+      const split = c === "split" && d ? ` <span class="muted num">for ${d[0] / 100}% · against ${d[1] / 100}% · abstain ${d[2] / 100}%</span>` : "";
+      const side = c === "for" || c === "against" ? (c === "for") === (approval > 200 / 3) ? `<span class="faint">with the outcome</span>` : `<span class="faint">against the outcome</span>` : "";
+      vote = `<span class="tag ${c === "for" ? "ok" : c === "against" ? "bad" : "warn"}">${c[0].toUpperCase() + c.slice(1)}</span>${split} ${side}${d ? `<div class="faint num" style="font-size:11.5px">${fmt(d[3])} SOL voted${d[4] ? ` · ${fmt(d[4])} SOL overridden by delegators` : ""}${d[5] ? ` · ${date(d[5])}` : ""}</div>` : ""}`;
+    } else vote = eligible(p) ? `<span class="tag neutral">No vote</span>` : `<span class="tag neutral">Not eligible</span> <span class="faint">not yet active when voting closed</span>`;
+    return `<div class="srcrow" style="grid-template-columns:76px minmax(0,1fr);align-items:start;gap:4px 12px"><b class="num">${esc(p.id)}</b><div><div>${esc(p.title)}</div>${result}<div style="margin-top:4px">${vote}</div></div></div>`;
+  }).join("");
+  return `<div class="muted" style="margin-bottom:4px">Voted on ${n} of ${el} proposal${el === 1 ? "" : "s"} it was eligible for.</div>${rows}`;
 }
 
 function openSheet(vote) {
@@ -605,8 +627,8 @@ function openSheet(vote) {
     <dt>Version</dt><dd><span class="num">${esc(r.version || "–")}</span> ${verCell(r)}</dd>
     <dt>VAT eligible</dt><dd>${yn(r.vat)}${r.vat_runway != null ? ` <span class="muted">runway ${fmt(r.vat_runway)} epochs</span>` : ""}</dd>
     <dt>BLS key</dt><dd>${yn(r.bls, "Not registered")}</dd>
-    ${(D.meta.proposals || []).map(p => { const c = (r.gov || {})[p.id]; return `<dt>${esc(p.id)}</dt><dd>${c ? `<span class="tag ${c === "for" ? "ok" : c === "against" ? "bad" : "warn"}">${c[0].toUpperCase() + c.slice(1)}</span>` : `<span class="tag neutral">No vote</span>`} <span class="muted">${esc(p.title)}</span></dd>`; }).join("")}
   </dl></section>
+  <section><h3>Governance votes</h3>${govSection(r)}</section>
   <section><h3>Stake sources</h3>${src.map(([k, a]) => `<div class="srcrow">${k === "OTHER" ? `<span class="lg">–</span>` : logo(k, a, r)}<span class="nm">${esc(k === "OTHER" ? "Unclassified (direct delegations etc.)" : (G[k] || {name: k}).name)}</span><span class="num" style="text-align:right">${fmt(a)}</span><span class="num muted" style="text-align:right">${pct(a / tot * 100)}</span><span class="bw"><i style="width:${Math.min(100, a / tot * 100)}%"></i></span></div>`).join("") || `<span class="muted">No breakdown</span>`}</section>
   <section><h3>Fees &amp; setup</h3><dl class="kv">
     <dt>Inflation</dt><dd class="num">${r.commission == null ? "–" : r.commission + "%"}</dd><dt>MEV (Jito tips)</dt><dd class="num">${bps(r.mev_bps)}</dd>${r.block_bps != null && r.block_bps !== 10000 ? `<dt>Block rewards</dt><dd class="num">${bps(r.block_bps)}</dd>` : ""}
