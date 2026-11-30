@@ -674,10 +674,11 @@ def build(refresh: bool) -> dict:
     except Exception as e:
         print(f"warn: jpool: {e}", file=sys.stderr); jp = {}
     try:
-        mn = {v["vote_account"]: v for v in json.loads(fetch(SRC["marinade"], refresh))["validators"]}
+        mn_raw = json.loads(fetch(SRC["marinade"], refresh))
+        mn = {v["vote_account"]: v for v in mn_raw["validators"]}
     except Exception as e:
         if STRICT: raise
-        print(f"warn: marinade: {e}", file=sys.stderr); mn = {}
+        print(f"warn: marinade: {e}", file=sys.stderr); mn, mn_raw = {}, {}
     sf = {}
     for o in range(0, 4000, 100):
         try:
@@ -767,7 +768,9 @@ def build(refresh: bool) -> dict:
             "sfdp_self": sol((f.get("mnCalculatedStats") or {}).get("avg_self_stake")),
             "testnet": f.get("testnetPubkey") or t.get("testnet_pubkey") or "",
             "ver_ok": version_ok(meta.get("version") or "", req_now), "ver_next_ok": version_ok(meta.get("version") or "", req_next),
-            "vat": m.get("vat_eligible"), "vat_runway": num(m.get("vat_runway_epochs")), "bls": bool(m.get("bls_pubkey") or j.get("bls_pubkey") or t.get("bls_pubkey")),
+            "vat": m.get("vat_eligible"), "vat_runway": num(m.get("vat_runway_epochs")),
+            "vat_reason": m.get("vat_rejection_reason"), "vat_bal": sol(m.get("vote_account_lamports")),
+            "vat_next": j.get("vat_eligible_next"), "bls": bool(m.get("bls_pubkey") or j.get("bls_pubkey") or t.get("bls_pubkey")),
             "gov": gov_votes.get(ident, {}), "govd": gov_detail.get(ident, {}),
             "op_m": (m.get("operator") if m.get("operator") and m.get("operator") != "Private operator" else ""),
             "commission": num(meta.get("commission")),
@@ -836,6 +839,8 @@ def build(refresh: bool) -> dict:
             "required": {k: (req_now or {}).get(k) for k in ("agave_min_version", "firedancer_full_min_version", "firedancer_min_version")} if req_now else None,
             "required_next": {k: (req_next or {}).get(k) for k in ("agave_min_version", "firedancer_full_min_version", "firedancer_min_version")} if req_next else None,
             "proposals": proposals,
+            "vat_epoch": next((a.get("epoch") for a in mn_raw.get("validators_aggregated", [])), None),
+            "vat_min_sol": (lambda d: sol(d[max(d, key=int)]) if d else None)(mn_raw.get("vat_minimum_balances") or {}),
             "epochs_per_year": epochs_per_year, "sol_usd": sol_price(), "econ_epochs": econ_epochs,
             "change_epochs": sorted({e for e in snaps if e >= cur_epoch - CHANGE_EPOCHS} | {cur_epoch}),
             "growth_epochs": {k: cur_epoch - o for k, o in GROWTH_OFFSETS.items() if cur_epoch - o in snaps},

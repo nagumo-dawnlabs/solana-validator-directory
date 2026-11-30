@@ -193,7 +193,8 @@ input[type=number]{background:rgba(255,255,255,.05);border:1px solid var(--line-
         <option value="verbad">Below required version</option>
         <option value="vernext">Below next epoch's required version</option>
         <option value="novote">No governance vote cast</option>
-        <option value="novat">Not VAT eligible</option>
+        <option value="novat">VAT payment failed</option>
+        <option value="vatlow">VAT paid, low runway</option>
         <option value="multi">Part of a multi-validator operator</option>
       </select>
       <button class="btn" id="reset" type="button">Clear filters</button>
@@ -345,6 +346,11 @@ const COL = {
   kb: ["keybase", "Keybase / GitHub", 0, r => [contactLine(r, "keybase"), contactLine(r, "github") && "gh: " + contactLine(r, "github")].filter(Boolean).join(" · ") || `<span class="faint">–</span>`, r => (r.contact || {}).keybase || (r.contact || {}).github || "~"],
 };
 const topSrc = r => { const e = Object.entries(r.src).filter(([k]) => !OWN.has(k) && !FND.has(k)).sort((a, b) => b[1] - a[1])[0]; return e && r.stake ? e : null; };
+const VATR = {low_balance: "low balance", no_bls_key: "no BLS key"};
+const vatCell = r => r.vat == null ? `<span class="faint">–</span>`
+  : r.vat === false ? `<span class="tag bad" title="Vote account ${fmt(r.vat_bal, 2)} SOL${D.meta.vat_min_sol ? "; needs " + fmt(D.meta.vat_min_sol, 2) + " SOL" : ""}">Failed</span> <span class="faint" style="font-size:11.5px">${esc(VATR[r.vat_reason] || r.vat_reason || "")}</span>`
+  : r.vat_next === false || (r.vat_runway != null && r.vat_runway <= 2) ? `<span class="tag warn" title="Runway ${r.vat_runway ?? "–"} epochs; vote account ${fmt(r.vat_bal, 2)} SOL">Paid · low</span>`
+  : `<span class="tag ok">Paid</span>`;
 const gvCell = r => { const P = D.meta.proposals || []; if (!P.length) return `<span class="faint">–</span>`;
   return `<span class="gv">${P.map(p => { const c = (r.gov || {})[p.id]; return `<i class="${c || ""}" title="${esc(p.id)} ${esc(p.title)}: ${c ? c : "no vote"}">${c ? ({for: "F", against: "N", abstain: "A", split: "S"})[c] : "·"}</i>`; }).join("")}</span>`; };
 const verCell = r => r.ver_ok === false ? `<span class="tag bad" title="Below this epoch's required version">Below required</span>` : r.ver_next_ok === false ? `<span class="tag warn" title="Meets this epoch's requirement but not next epoch's">Below next</span>` : r.ver_ok ? `<span class="tag ok">OK</span>` : `<span class="faint">–</span>`;
@@ -353,7 +359,7 @@ Object.assign(COL, {
   exf: ["exf", "Stake ex-Foundation", 1, r => { const x = r.stake - r.sfdp_stake - r.sf_grant; return `${short(x)} <span class="faint">${pct(r.stake ? x / r.stake * 100 : 0, 0)}</span>`; }, r => r.stake - r.sfdp_stake - r.sf_grant, "Active stake excluding SFDP and SF Incentive delegations"],
   bonus: ["sfdp_bonus", "SFDP bonus epochs", 1, r => r.sfdp_bonus == null ? `<span class="faint">–</span>` : pct(r.sfdp_bonus, 0), r => r.sfdp_bonus ?? -1, "Share of epochs in which the validator met the SFDP bonus criteria (Foundation API)"],
   ver: ["ver_ok", "Version", 0, r => `<span class="num">${esc(r.version || "–")}</span> ${verCell(r)}`, r => (r.ver_ok === false ? 0 : r.ver_next_ok === false ? 1 : r.ver_ok ? 2 : 3), "Client version against the SFDP required versions for this epoch and the next"],
-  vat: ["vat", "VAT eligible", 0, r => yn(r.vat), r => r.vat == null ? -1 : +r.vat, "Eligible for the Alpenglow validator admission ticket, per Marinade's validator API"],
+  vat: ["vat", "VAT", 0, r => vatCell(r), r => r.vat == null ? 3 : r.vat === false ? 0 : r.vat_next === false || (r.vat_runway != null && r.vat_runway <= 2) ? 1 : 2, "Validator admission ticket for the current epoch: Paid, or Failed with the reason. Low = paid, but the vote account cannot cover the next epoch or only a few more"],
   gov: ["gov", "SGP votes", 0, gvCell, r => Object.keys(r.gov || {}).length, "On-chain governance votes cast by the validator: F = for, N = against, A = abstain, S = split, · = no vote"],
   fshare: ["fshare", "Foundation share", 1, r => { const f = r.sfdp_stake + r.sf_grant; return f >= 1 ? `<span class="${f / r.stake >= .8 ? "c-bad" : f / r.stake >= .5 ? "c-warn" : ""}">${pct(f / r.stake * 100, 0)}</span>` : `<span class="faint">–</span>`; }, r => r.stake ? (r.sfdp_stake + r.sf_grant) / r.stake : 0, "Share of active stake that comes from the Foundation (SFDP + Incentive Stake)"],
   exd90: ["exd90", "Ex-Fnd change ~90d", 1, r => { if (r.exf_d90 == null) return `<span class="faint">–</span>`; const x = r.stake - r.sfdp_stake - r.sf_grant - r.exf_d90; return `<span class="${x < 0 ? "c-bad" : x > 0 ? "c-good" : ""}">${x > 0 ? "+" : ""}${short(Math.round(x))}</span>`; }, r => r.exf_d90 == null ? -Infinity : r.stake - r.sfdp_stake - r.sf_grant - r.exf_d90, "Change in stake excluding Foundation delegations over about 90 days"],
@@ -361,7 +367,7 @@ Object.assign(COL, {
   op: ["op", "Operator group", 0, r => r.op ? `${esc(r.op)} <span class="faint num">×${OPN[r.op] || ""}</span>` : `<span class="faint">–</span>`, r => (r.op || "~").toLowerCase(), "Validators that declare the same operator in validator-info"],
 });
 const PRESET = {
-  overview: ["Overview", ["rank", "name", "stake", "dep", "d7", "comm", "mev", "client", "loc", "sfdp", "grant", "logos"]],
+  overview: ["Overview", ["rank", "name", "stake", "dep", "d7", "comm", "mev", "client", "loc", "vat", "sfdp", "grant", "logos"]],
   perf: ["Performance", ["rank", "name", "stake", "skip", "vote", "up", "slot", "sand", "apy", "inc", "age"]],
   sources: ["Stake sources", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "pools", "top", "self", "other", "deleg", "logos"]],
   fnd: ["SFDP & governance", ["rank", "name", "stake", "sfdp", "sfdpS", "grant", "fshare", "exf", "exd90", "bonus", "ver", "vat", "gov"]],
@@ -369,7 +375,7 @@ const PRESET = {
 };
 const wrapCols = new Set(["summary"]);
 
-const FLAG = {dep80: r => r.stake > 0 && (r.sfdp_stake + r.sf_grant) / r.stake >= .8, onesrc: r => { const s = topSrc(r); return !!s && s[1] / r.stake >= .5; }, verbad: r => r.ver_ok === false, vernext: r => r.ver_next_ok === false, novote: r => !Object.keys(r.gov || {}).length, novat: r => r.vat === false, multi: r => !!r.op, grant: r => r.sf_grant > 0, nofnd: r => !r.sfdp_stake && !r.sf_grant, superminority: r => r.superminority, slotlag: r => r.slot_lag, sand: r => (r.sand30 ?? 0) >= 3, c100: r => r.commission === 100, delinq: r => r.delinquent, dz: r => r.dz};
+const FLAG = {dep80: r => r.stake > 0 && (r.sfdp_stake + r.sf_grant) / r.stake >= .8, onesrc: r => { const s = topSrc(r); return !!s && s[1] / r.stake >= .5; }, verbad: r => r.ver_ok === false, vernext: r => r.ver_next_ok === false, novote: r => !Object.keys(r.gov || {}).length, novat: r => r.vat === false, vatlow: r => r.vat === true && (r.vat_next === false || (r.vat_runway != null && r.vat_runway <= 2)), multi: r => !!r.op, grant: r => r.sf_grant > 0, nofnd: r => !r.sfdp_stake && !r.sf_grant, superminority: r => r.superminority, slotlag: r => r.slot_lag, sand: r => (r.sand30 ?? 0) >= 3, c100: r => r.commission === 100, delinq: r => r.delinquent, dz: r => r.dz};
 function rows() {
   const q = state.q.trim().toLowerCase();
   let out = V.filter(r =>
@@ -415,6 +421,7 @@ function summary() {
     k("SFDP Approved", cnt(r => r.sfdp === "Approved"), `${short(sfdpStake)} SOL delegated (${pct(sfdpStake / m.total_stake * 100)})`) +
     k("SF Incentive Stake", cnt(r => r.sf_grant > 0), `${short(grant)} SOL outside SFDP`) +
     k("No Foundation stake", cnt(r => !r.sfdp_stake && !r.sf_grant), `${pct(sum(r => !r.sfdp_stake && !r.sf_grant) / m.total_stake * 100)} of stake`) +
+    (m.vat_epoch ? k("VAT payment failed", cnt(r => r.vat === false), `epoch ${m.vat_epoch} · ${cnt(r => r.vat === false && r.vat_reason === "low_balance")} low balance, ${cnt(r => r.vat === false && r.vat_reason === "no_bls_key")} no BLS key`) : "") +
     (m.required ? k("Below required version", cnt(r => r.ver_ok === false), `${cnt(r => r.ver_next_ok === false)} below epoch ${m.epoch + 1} minimum${m.required_next ? " (Agave " + esc(m.required_next.agave_min_version) + ")" : ""}`) : "");
   const mix = (title, groups, note) => { const tot = groups.reduce((s, g) => s + g[1], 0);
     return `<div class="mixbox"><h2>${title}</h2><div class="bar">${groups.map(g => `<i style="width:${g[1] / tot * 100}%;background:${g[2]}" title="${esc(g[0])} ${pct(g[1] / tot * 100)}"></i>`).join("")}</div><div class="legend">${groups.map(g => `<span><i class="dot" style="background:${g[2]}"></i>${esc(g[0])} <b class="num">${pct(g[1] / tot * 100)}</b><span class="faint num">${g[3] != null ? g[3] : ""}</span></span>`).join("")}</div>${note ? `<div class="faint" style="margin-top:6px;font-size:11.5px">${note}</div>` : ""}</div>`; };
@@ -572,7 +579,7 @@ function methodView() {
     <li><b>Halt-risk checklist</b>: for each dimension, the largest single holder's share of stake. At risk = above one-third, the level at which its failure alone would stop the network from finalizing. Close = above 25%.</li>
     <li><b>Governance votes in the detail panel</b>: each proposal with the validator's choice, the split when it divided its vote, the stake it voted with, stake its delegators overrode, the date, and whether it voted with or against the outcome. Pass = for exceeds two-thirds of for plus against.</li>
     <li><b>SGP votes</b>: votes cast by the validator itself in the on-chain governance program (SGP-0001 to SGP-0003, voting epochs 1021 to 1024). Delegator overrides are not counted. Earlier SIMD signalling votes used a different mechanism and are not included. Validators that started after the vote show as no vote.</li>
-    <li><b>VAT eligible / BLS key</b>: Alpenglow readiness as reported by Marinade's validator API.</li>
+    <li><b>VAT</b>: whether the validator's vote account covered the Alpenglow validator admission ticket for the current epoch, per Marinade's validator API. Failed shows the reason (low balance, no BLS key). Paid · low means it was paid, but the remaining balance covers two epochs or fewer, or JPool reports it will not cover the next one. <b>BLS key</b>: also from Marinade.</li>
     <li><b>Changes</b>: differences between consecutive epochs in StakeMap's archived snapshots, for the last six epochs. Validators joining or leaving the active set are listed from 1,000 SOL, only when they stay absent or present for the rest of the window, and not when they are delinquent: StakeMap sometimes leaves non-voting validators out of a snapshot, which would otherwise show up as a validator leaving and rejoining. Stake changes are in the validator table (Epoch change and 7d change), not here. Client and rename events are hidden by default because they are frequent. New SFDP delegations are not listed; Foundation Incentive Stake starting, and either kind of Foundation stake ending, are.</li>
     <li><b>Foundation share and ex-Foundation stake</b>: Foundation share is SFDP plus Incentive Stake as a share of active stake. Ex-Foundation stake is everything else. The ~90 day change compares it with the snapshot 84 epochs earlier.</li>
     <li><b>Recently onboarded</b>: the ten validators with the latest SFDP onboarding epoch (Trillium), whatever their current SFDP status. Days are approximate, from the average epoch length. <b>Testnet onboarded</b>: validators in the mainnet active set whose SFDP state at the Foundation API is TestnetOnboarded.</li>
@@ -639,7 +646,7 @@ function openSheet(vote) {
   </dl></section>
   <section><h3>Readiness &amp; governance</h3><dl class="kv">
     <dt>Version</dt><dd><span class="num">${esc(r.version || "–")}</span> ${verCell(r)}</dd>
-    <dt>VAT eligible</dt><dd>${yn(r.vat)}${r.vat_runway != null ? ` <span class="muted">runway ${fmt(r.vat_runway)} epochs</span>` : ""}</dd>
+    <dt>VAT${D.meta.vat_epoch ? " (epoch " + D.meta.vat_epoch + ")" : ""}</dt><dd>${vatCell(r)}${r.vat_bal != null ? ` <span class="muted">vote account ${fmt(r.vat_bal, 2)} SOL${r.vat_runway != null ? ` · runway ${fmt(r.vat_runway)} epochs` : ""}${D.meta.vat_min_sol ? ` · ticket ${fmt(D.meta.vat_min_sol, 2)} SOL` : ""}</span>` : ""}</dd>
     <dt>BLS key</dt><dd>${yn(r.bls, "Not registered")}</dd>
   </dl></section>
   <section><h3>Governance votes</h3>${govSection(r)}</section>
