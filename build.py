@@ -32,6 +32,7 @@ import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -41,6 +42,8 @@ OUT_DIR = ROOT / "site"          # what GitHub Pages serves: index.html, data.js
 PAGE = ROOT / "page.html"        # page body; build wraps it in an HTML skeleton
 LABELS = ROOT / "labels.json"
 HISTORY = ROOT / "history" / "summary.csv"
+SFDP_STATE = ROOT / "history" / "sfdp_state.json"     # last seen SFDP state per mainnet identity
+SFDP_EVENTS = ROOT / "history" / "sfdp_events.json"   # every SFDP state change seen since tracking began
 STRICT = False                   # --strict: a failing core source aborts the build instead of degrading it
 UA = {"User-Agent": "Mozilla/5.0 (compatible; validator-directory/1.0)", "Accept": "*/*"}
 TTL = 6 * 3600
@@ -606,11 +609,12 @@ def detect_changes(snaps: dict, live: dict, cur_epoch: int, group_names: dict) -
                     add(ep, "delinquent", vote, c, "Became delinquent")
             if c["name"] and p["name"] and c["name"] != p["name"]:
                 add(ep, "rename", vote, c, f"Renamed from \"{p['name']}\"")
-            for g, label in (("SFDP_STAKE", "SFDP delegation"), ("SF_INCENTIVE", "Foundation Incentive Stake")):
+            # SFDP delegations rise and fall with the program's criteria every epoch, so they are not events here;
+            # SFDP status changes come from the Foundation API instead (sfdp_status_events). Incentive Stake is discretionary.
+            for g, label in (("SF_INCENTIVE", "Foundation Incentive Stake"),):
                 a, b = p["groups"].get(g, 0), c["groups"].get(g, 0)
                 if a < 1 <= b:
-                    if g == "SF_INCENTIVE":  # new SFDP delegations are routine; only discretionary Incentive Stake is reported
-                        add(ep, "fnd_start", vote, c, f"{label} started: {b:,.0f} SOL", b)
+                    add(ep, "fnd_start", vote, c, f"{label} started: {b:,.0f} SOL", b)
                 elif b < 1 <= a:
                     add(ep, "fnd_end", vote, c, f"{label} ended: {a:,.0f} SOL removed", -a)
                 elif g == "SF_INCENTIVE" and abs(b - a) >= 10_000:
@@ -657,6 +661,33 @@ def sol_price() -> float | None:
     return None
 
 
+def sfdp_status_events(sf: dict, cur_epoch: int, names: dict) -> tuple[dict, list]:
+    """Compare the Foundation API's SFDP states with the last build's. Returns (new state map, full event log).
+
+    The API only gives current state, so history starts when tracking began. A partial fetch (fewer than 90% of the
+    identities seen last time) is ignored so that it cannot produce false events.
+    """
+    prev = json.loads(SFDP_STATE.read_text()) if SFDP_STATE.exists() else {}
+    log = json.loads(SFDP_EVENTS.read_text()) if SFDP_EVENTS.exists() else []
+    cur = {k: (v.get("state") or "") for k, v in sf.items()}
+    if not prev:
+        return cur, log
+    if len(cur) < 0.9 * len(prev):
+        print(f"warn: SFDP list looks partial ({len(cur)} vs {len(prev)}); not recording status changes", file=sys.stderr)
+        return prev, log
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    for ident, state in cur.items():
+        before = prev.get(ident)
+        if before == state:
+            continue
+        log.append({"date": today, "epoch": cur_epoch, "identity": ident, "from": before or "", "to": state,
+                    "name": names.get(ident) or (sf[ident].get("mnName") or "").strip()})
+    for ident in set(prev) - set(cur):
+        log.append({"date": today, "epoch": cur_epoch, "identity": ident, "from": prev[ident], "to": "Removed from SFDP list",
+                    "name": names.get(ident, "")})
+    return cur, log
+
+
 def build(refresh: bool) -> dict:
     sm = json.loads(fetch(SRC["stakemap"], refresh))
     try:
@@ -679,18 +710,31 @@ def build(refresh: bool) -> dict:
     except Exception as e:
         if STRICT: raise
         print(f"warn: marinade: {e}", file=sys.stderr); mn, mn_raw = {}, {}
-    sf = {}
-    for o in range(0, 4000, 100):
-        try:
-            d = json.loads(fetch(SRC["sfdp"].format(o=o), refresh, timeout=60))["data"]
-        except Exception as e:
-            if STRICT: raise
-            print(f"warn: sfdp offset {o}: {e}", file=sys.stderr); break
+    # The Foundation's SFDP list has about 11,000 entries (mostly Rejected and Retired), sorted by name.
+    # Fetch every page, one at a time: parallel requests are rate limited.
+    sf, sf_complete = {}, False
+    for o in range(0, 100_000, 100):
+        d = None
+        for attempt in range(5):
+            try:
+                d = json.loads(fetch(SRC["sfdp"].format(o=o), refresh, timeout=60))["data"]
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 429:
+                    break
+                time.sleep(5 * (attempt + 1))
+            except Exception:
+                break
+        if d is None:
+            if STRICT: raise RuntimeError(f"SFDP list failed at offset {o}")
+            print(f"warn: SFDP list stopped at offset {o}", file=sys.stderr); break
         for x in d:
             if x.get("mainnetBetaPubkey"):
                 sf[x["mainnetBetaPubkey"]] = x
         if len(d) < 100:
+            sf_complete = True
             break
+        time.sleep(0.3)
     gh, gh_epoch, gh_url = ghost_latest(refresh)
     labels = load_labels()
     reqs = required_versions(refresh)
@@ -828,6 +872,16 @@ def build(refresh: bool) -> dict:
                 "total": round(used_groups[k]), "n": sum(1 for r in recs if r["src"].get(k, 0) >= 1)}
             for k in used_groups if k in groups}
     pool_sprite = build_sprite([(gout[k], [groups[k]["img"]] if groups[k]["img"] else []) for k in gout], POOL_TILE, POOL_COLS, 0.74, refresh)
+    changes = detect_changes(snaps, live, cur_epoch, {k: g["name"] for k, g in groups.items()})
+    sfdp_state, sfdp_log = sfdp_status_events(sf, cur_epoch, {r["identity"]: r["name"] for r in recs}) if sf_complete else ({}, [])
+    vote_of = {r["identity"]: r["vote"] for r in recs}
+    stake_of = {r["identity"]: r["stake"] for r in recs}
+    first_epoch = min(e for e in [*snaps, cur_epoch] if e >= cur_epoch - CHANGE_EPOCHS)
+    for ev in sfdp_log:
+        if ev["epoch"] >= first_epoch:
+            changes.append({"e": ev["epoch"], "t": "sfdp_status", "v": vote_of.get(ev["identity"], ""), "n": ev["name"],
+                            "d": f"SFDP status {ev['from'] or 'not listed'} -> {ev['to']}", "s": round(stake_of.get(ev["identity"], 0))})
+    changes.sort(key=lambda x: (-x["e"], x["t"] != "sfdp_status", -abs(x.get("a", 0)), x["t"]))
     return {
         "meta": {
             "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -848,7 +902,8 @@ def build(refresh: bool) -> dict:
             "pool_cols": POOL_COLS, "pool_rows": pool_sprite[1] if pool_sprite else 0,
         },
         "_sprite": sprite[0] if sprite else None, "_pool_sprite": pool_sprite[0] if pool_sprite else None,
-        "groups": gout, "changes": detect_changes(snaps, live, cur_epoch, {k: g["name"] for k, g in groups.items()}), "validators": recs,
+        "groups": gout, "changes": changes, "validators": recs,
+        "_sfdp_state": sfdp_state, "_sfdp_events": sfdp_log,
     }
 
 
@@ -899,6 +954,7 @@ def main() -> int:
     STRICT = a.strict
     d = build(a.refresh)
     sprite, pool_sprite = d.pop("_sprite", None), d.pop("_pool_sprite", None)
+    sfdp_state, sfdp_log = d.pop("_sfdp_state", None), d.pop("_sfdp_events", None)
     if a.names:
         for r in d["validators"]:
             top = max(r["src"].items(), key=lambda kv: kv[1])[0] if r["src"] else ""
@@ -921,6 +977,9 @@ def main() -> int:
     if sprite:
         (OUT_DIR / "icons.webp").write_bytes(sprite)
     append_history(d)
+    if sfdp_state:
+        SFDP_STATE.write_text(json.dumps(sfdp_state, sort_keys=True, indent=0) + "\n")
+        SFDP_EVENTS.write_text(json.dumps(sfdp_log, ensure_ascii=False, indent=1) + "\n")
     print(f"logos: {sum(1 for r in d['validators'] if 'ic' in r)} validators, {sum(1 for g in d['groups'].values() if 'ic' in g)} sources")
     print(f"wrote {OUT_DIR.relative_to(ROOT)}/ (data.json {(OUT_DIR / 'data.json').stat().st_size // 1024} KB)")
     return 0
