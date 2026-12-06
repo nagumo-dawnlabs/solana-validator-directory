@@ -4,7 +4,7 @@ Every Solana mainnet validator in one page: who runs it, where its stake comes f
 
 **Live page: https://nagumo-dawnlabs.github.io/solana-validator-directory/**
 
-Rebuilt once a day by GitHub Actions from public data.
+Rebuilt every six hours by GitHub Actions from public data.
 
 ## What it shows
 
