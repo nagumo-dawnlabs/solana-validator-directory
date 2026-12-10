@@ -1,1 +1,18 @@
-[]
+[
+ {
+  "date": "2026-12-10",
+  "epoch": 1110,
+  "identity": "8h831APNLqSunofNt2rfyHpuo4hnnJiLoPo8Yt5JQwaz",
+  "from": "",
+  "to": "Approved",
+  "name": "Quicknode"
+ },
+ {
+  "date": "2026-12-10",
+  "epoch": 1110,
+  "identity": "4SsMncJdtKiUcDtukkX15mqei7WiuQ9yvRtQrQW4reWC",
+  "from": "Approved",
+  "to": "Removed from SFDP list",
+  "name": ""
+ }
+]
