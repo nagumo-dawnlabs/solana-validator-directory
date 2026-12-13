@@ -142,5 +142,21 @@
   "from": "Approved",
   "to": "Removed from SFDP list",
   "name": ""
+ },
+ {
+  "date": "2026-12-13",
+  "epoch": 1113,
+  "identity": "suoHAQF4NJQd97mpot3A9cLDnHQ52r3wJEtjCXTsu5U",
+  "from": "TestnetOnboarded",
+  "to": "Retired",
+  "name": "Suoha"
+ },
+ {
+  "date": "2026-12-13",
+  "epoch": 1113,
+  "identity": "43x56mjb92QDAYn4JdYzcoTTyCw1E1KNPSb4DPjM8Bgq",
+  "from": "",
+  "to": "Pending",
+  "name": ""
  }
 ]
