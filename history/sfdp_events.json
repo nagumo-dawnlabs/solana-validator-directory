@@ -166,5 +166,29 @@
   "from": "TestnetOnboarded",
   "to": "Retired",
   "name": ""
+ },
+ {
+  "date": "2026-12-16",
+  "epoch": 1116,
+  "identity": "43x56mjb92QDAYn4JdYzcoTTyCw1E1KNPSb4DPjM8Bgq",
+  "from": "Pending",
+  "to": "TestnetOnboarded",
+  "name": ""
+ },
+ {
+  "date": "2026-12-16",
+  "epoch": 1116,
+  "identity": "BBva1HAjEbT82VHador3jAhQb2NcgwzWNtMDYJ6tpz9J",
+  "from": "",
+  "to": "Approved",
+  "name": "Xandeum Labs low fee + MEV = 🔥APY %"
+ },
+ {
+  "date": "2026-12-16",
+  "epoch": 1116,
+  "identity": "BerADEqg5CaTB46FnbbnzyaeCHsKUAuWbdunRjQEiCHi",
+  "from": "Approved",
+  "to": "Removed from SFDP list",
+  "name": ""
  }
 ]
