@@ -190,5 +190,13 @@
   "from": "Approved",
   "to": "Removed from SFDP list",
   "name": ""
+ },
+ {
+  "date": "2026-12-17",
+  "epoch": 1117,
+  "identity": "SANDCxXBbQhvbUqNtiLqKdFEY1uQhVo1UgUACaS4mXU",
+  "from": "Approved",
+  "to": "Retired",
+  "name": ""
  }
 ]
