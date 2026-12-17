@@ -256,6 +256,16 @@
 },
 {
 "cat": "institution",
+"sub": "Listed treasury company",
+"org": "Solana Company",
+"summary": "Unnamed 0% validator whose stake comes only from Solana Company's treasury wallets; successor to vote account ADoJoW (stopped epoch 1070). Operator not declared.",
+"key": [
+"J5C5REtd4q6zCpMQYsZ3t9tijQkZbkqhCiZNjRJBbu75",
+"Bi9vzmxLRWRNMsVh4ECBnitNZapUmQu3W8FZdJtfSZ8f"
+]
+},
+{
+"cat": "institution",
 "sub": "Exchange",
 "org": "Bybit",
 "summary": "Exchange Bybit. Receives bbSOL stake.",
