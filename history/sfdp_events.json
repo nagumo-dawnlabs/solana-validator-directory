@@ -198,5 +198,21 @@
   "from": "Approved",
   "to": "Retired",
   "name": ""
+ },
+ {
+  "date": "2026-12-22",
+  "epoch": 1121,
+  "identity": "12bAYhuh9PRznC7osNdwQZxk3PgZjDo7DUuWhBvm3VUM",
+  "from": "TestnetOnboarded",
+  "to": "Retired",
+  "name": ""
+ },
+ {
+  "date": "2026-12-22",
+  "epoch": 1121,
+  "identity": "3PZSgErg4p6iFiVwjfpK27pC38rPUaGYLjryZ7RPAwUn",
+  "from": "TestnetOnboarded",
+  "to": "Retired",
+  "name": ""
  }
 ]
