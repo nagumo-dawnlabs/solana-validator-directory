@@ -214,5 +214,13 @@
   "from": "TestnetOnboarded",
   "to": "Retired",
   "name": ""
+ },
+ {
+  "date": "2026-12-22",
+  "epoch": 1122,
+  "identity": "FsEq1UFSucxyyYcHKYSt4RjaUzBVL4eG7vuCrGz9qY2W",
+  "from": "TestnetOnboarded",
+  "to": "Retired",
+  "name": ""
  }
 ]
