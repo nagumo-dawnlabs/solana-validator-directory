@@ -254,5 +254,45 @@
   "from": "Approved",
   "to": "Removed from SFDP list",
   "name": ""
+ },
+ {
+  "date": "2026-12-25",
+  "epoch": 1124,
+  "identity": "LandXxwDqbxP2aaC2LfbrXytwXJtPUpiRr3J5kpy5xx",
+  "from": "TestnetOnboarded",
+  "to": "Retired",
+  "name": "LANDX"
+ },
+ {
+  "date": "2026-12-25",
+  "epoch": 1124,
+  "identity": "E5yTapeyuCCCNGpwpbDm9vKWDmrYPkppEwVkLbgDQHbm",
+  "from": "Pending",
+  "to": "Retired",
+  "name": ""
+ },
+ {
+  "date": "2026-12-25",
+  "epoch": 1124,
+  "identity": "GavqwQggFEmxbUSkRaykSPkJwh2uyLJvCkCTP2YokbgN",
+  "from": "Pending",
+  "to": "Retired",
+  "name": ""
+ },
+ {
+  "date": "2026-12-25",
+  "epoch": 1124,
+  "identity": "HogAi4uXxA2fWeniDnow4QuqaX5gpceY2Aw25bVqWaUF",
+  "from": "Pending",
+  "to": "Retired",
+  "name": ""
+ },
+ {
+  "date": "2026-12-25",
+  "epoch": 1124,
+  "identity": "vyRauBKvm6yVjGVV4eYfmqWmsDKAU4V5k8sbd4Mqaax",
+  "from": "TestnetOnboarded",
+  "to": "Retired",
+  "name": ""
  }
 ]
