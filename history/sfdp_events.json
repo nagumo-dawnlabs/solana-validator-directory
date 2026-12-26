@@ -294,5 +294,13 @@
   "from": "TestnetOnboarded",
   "to": "Retired",
   "name": ""
+ },
+ {
+  "date": "2026-12-26",
+  "epoch": 1125,
+  "identity": "GfGB5BALiQC1QEGRHPnUNRUTXZam563JyWnAwaMsQoVX",
+  "from": "Pending",
+  "to": "Removed from SFDP list",
+  "name": ""
  }
 ]
