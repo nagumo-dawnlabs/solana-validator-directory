@@ -302,5 +302,13 @@
   "from": "Pending",
   "to": "Removed from SFDP list",
   "name": ""
+ },
+ {
+  "date": "2026-12-27",
+  "epoch": 1126,
+  "identity": "FT8gDExQz8kW3hdNYcC87YMttijHNhF5VBUZo95tJPmi",
+  "from": "",
+  "to": "Pending",
+  "name": ""
  }
 ]
