@@ -536,15 +536,32 @@ FND = ("SFDP_STAKE", "SF_INCENTIVE")
 def compact_snapshot(snap: dict) -> dict:
     """{vote: {name, active, groups, commission, mev_bps, version, client, delinquent}} from one StakeMap snapshot."""
     out = {}
+    inc_pools = frozenset(p["short_name"] for p in snap["pool_definitions"] if p["group"] == "SF_INCENTIVE")
     for v in snap["validators"]:
         meta = v.get("meta") or {}
         jito = meta.get("jito") or {}
+        inc = {a["name"]: a["active_lamports"] / 1e9 for a in v["aggregations"]["by_pool"] if a["name"] in inc_pools}
         g = {a["name"]: a["active_lamports"] / 1e9 for a in v["aggregations"]["by_group"] if a["active_lamports"] >= 1e9}
         out[v["info"]["vote_pubkey"]] = {
             "name": clean_name(v["info"].get("name") or ""), "active": v["totals"]["total_active_lamports"] / 1e9, "groups": g,
             "commission": meta.get("commission"), "mev_bps": jito.get("mev_commission_bps"), "version": meta.get("version"),
-            "client": meta.get("client"), "delinquent": meta.get("delinquent"), "has_meta": bool(meta)}
+            "client": meta.get("client"), "delinquent": meta.get("delinquent"), "has_meta": bool(meta),
+            "inc": inc, "inc_pools": inc_pools}
     return out
+
+
+def incentive_change(p: dict, c: dict):
+    """(before, after) of a validator's Foundation Incentive Stake in SOL, or None when no stake moved.
+
+    StakeMap sometimes moves a Foundation wallet from SFDP to Incentive Stake (epoch 1126: 3.6M SOL). That relabels stake that
+    was already there, so only wallets that both snapshots count as Incentive Stake are compared. A shift between SFDP and
+    Incentive Stake that leaves their sum in place is not a new delegation either."""
+    both = p["inc_pools"] & c["inc_pools"]
+    a, b = (sum(x for k, x in r["inc"].items() if k in both) for r in (p, c))
+    fnd = sum(c["groups"].get(g, 0) - p["groups"].get(g, 0) for g in FND)
+    if abs(fnd) < 0.1 * abs(b - a):
+        return None
+    return a, b
 
 
 def archived_snapshots(cur_epoch: int, refresh: bool) -> dict:
@@ -611,13 +628,14 @@ def detect_changes(snaps: dict, live: dict, cur_epoch: int, group_names: dict) -
                 add(ep, "rename", vote, c, f"Renamed from \"{p['name']}\"")
             # SFDP delegations rise and fall with the program's criteria every epoch, so they are not events here;
             # SFDP status changes come from the Foundation API instead (sfdp_status_events). Incentive Stake is discretionary.
-            for g, label in (("SF_INCENTIVE", "Foundation Incentive Stake"),):
-                a, b = p["groups"].get(g, 0), c["groups"].get(g, 0)
+            moved = incentive_change(p, c)
+            if moved:
+                label, (a, b) = "Foundation Incentive Stake", moved
                 if a < 1 <= b:
                     add(ep, "fnd_start", vote, c, f"{label} started: {b:,.0f} SOL", b)
                 elif b < 1 <= a:
                     add(ep, "fnd_end", vote, c, f"{label} ended: {a:,.0f} SOL removed", -a)
-                elif g == "SF_INCENTIVE" and abs(b - a) >= 10_000:
+                elif abs(b - a) >= 10_000:
                     add(ep, "fnd_change", vote, c, f"{label} {a:,.0f} -> {b:,.0f} SOL", b - a)
         for vote, p in prev.items():
             if vote not in cur and p["active"] >= 1000 and vote not in seen_after and not p["delinquent"]:
