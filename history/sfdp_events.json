@@ -318,5 +318,21 @@
   "from": "Pending",
   "to": "TestnetOnboarded",
   "name": ""
+ },
+ {
+  "date": "2026-12-31",
+  "epoch": 1129,
+  "identity": "8iDeNH2Lu23N6gcUdCsyw5TzNctNj1sq9bY2wUo17Wmb",
+  "from": "",
+  "to": "Approved",
+  "name": "stakefish 🐟"
+ },
+ {
+  "date": "2026-12-31",
+  "epoch": 1129,
+  "identity": "fishfishrD9BwrQQiAcG6YeYZVUYVJf3tb9QGQPMJqF",
+  "from": "Approved",
+  "to": "Removed from SFDP list",
+  "name": ""
  }
 ]
