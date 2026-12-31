@@ -334,5 +334,13 @@
   "from": "Approved",
   "to": "Removed from SFDP list",
   "name": ""
+ },
+ {
+  "date": "2026-12-31",
+  "epoch": 1130,
+  "identity": "UAV9kpZVEDhv3cKwZRq92yNCGJLNBj5D4qUiYMfGcnw",
+  "from": "TestnetOnboarded",
+  "to": "Retired",
+  "name": ""
  }
 ]
